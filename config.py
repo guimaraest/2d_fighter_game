@@ -30,17 +30,17 @@ class PLAYER1(Enum):
     JUMP = auto()
     FACE_RIGHT = auto()
     FACE_LEFT = auto()
-    KICK = auto()
-    DOUBLE_KICK = auto()
-    PUNCH = auto()
+    ATTACK_MAIN = auto()
+    ATTACK_SECONDARY = auto()
+    SHIELD = auto()
 
 class PLAYER2(Enum):
     JUMP = auto()
     FACE_RIGHT = auto()
     FACE_LEFT = auto()
-    KICK = auto()
-    DOUBLE_KICK = auto()
-    PUNCH = auto()
+    ATTACK_MAIN = auto()
+    ATTACK_SECONDARY = auto()
+    SHIELD = auto()
 
 ACTION.PLAYER1 = PLAYER1
 ACTION.PLAYER2 = PLAYER2

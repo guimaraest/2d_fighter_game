@@ -20,17 +20,17 @@ class EventManager:
             pg.K_w: ACTION.PLAYER1.JUMP,
             pg.K_d: ACTION.PLAYER1.FACE_RIGHT,
             pg.K_a: ACTION.PLAYER1.FACE_LEFT,
-            pg.K_f: ACTION.PLAYER1.KICK,
-            pg.K_g: ACTION.PLAYER1.DOUBLE_KICK,
-            pg.K_r: ACTION.PLAYER1.PUNCH,
+            pg.K_f: ACTION.PLAYER1.ATTACK_MAIN,
+            pg.K_g: ACTION.PLAYER1.ATTACK_SECONDARY,
+            pg.K_r: ACTION.PLAYER1.SHIELD,
 
             # PLAYER2 keys
             pg.K_UP: ACTION.PLAYER2.JUMP,
             pg.K_RIGHT: ACTION.PLAYER2.FACE_RIGHT,
             pg.K_LEFT: ACTION.PLAYER2.FACE_LEFT,
-            pg.K_KP1: ACTION.PLAYER2.KICK,
-            pg.K_KP2: ACTION.PLAYER2.DOUBLE_KICK,
-            pg.K_KP3: ACTION.PLAYER2.PUNCH,
+            pg.K_KP1: ACTION.PLAYER2.ATTACK_MAIN,
+            pg.K_KP2: ACTION.PLAYER2.ATTACK_SECONDARY,
+            pg.K_KP3: ACTION.PLAYER2.SHIELD,
         }
 
     def subscribe(self, action, callback):
