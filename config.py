@@ -33,6 +33,8 @@ class PLAYER1(Enum):
     ATTACK_MAIN = auto()
     ATTACK_SECONDARY = auto()
     SHIELD = auto()
+    MOVE_RIGHT = auto()
+    MOVE_LEFT = auto()
 
 class PLAYER2(Enum):
     JUMP = auto()
@@ -41,6 +43,8 @@ class PLAYER2(Enum):
     ATTACK_MAIN = auto()
     ATTACK_SECONDARY = auto()
     SHIELD = auto()
+    MOVE_RIGHT = auto()
+    MOVE_LEFT = auto()
 
 ACTION.PLAYER1 = PLAYER1
 ACTION.PLAYER2 = PLAYER2

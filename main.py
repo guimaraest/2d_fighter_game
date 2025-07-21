@@ -117,6 +117,7 @@ class GameFightScene(Scene):
         self.characters.append(Character(x=self.screen.width-300, y=200, facing='right'))
 
         for character, player in zip(self.characters, [ACTION.PLAYER1, ACTION.PLAYER2]):
+            self.state.event_manager.subscribe(player.JUMP, character.jump)
             self.state.event_manager.subscribe(player.FACE_RIGHT, character.face_right)
             self.state.event_manager.subscribe(player.FACE_LEFT, character.face_left)
             self.state.event_manager.subscribe(player.ATTACK_MAIN, character.attack1)
