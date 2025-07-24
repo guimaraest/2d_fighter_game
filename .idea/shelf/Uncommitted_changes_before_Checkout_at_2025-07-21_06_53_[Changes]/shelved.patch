@@ -1,0 +1,360 @@
+Index: main.py
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>import pygame as pg\r\nimport pygame_gui\r\nimport json\r\nfrom config import *\r\nfrom character import Character\r\nfrom state import GameState\r\n\r\n\r\nclass Scene:\r\n    def __init__(self):\r\n        self.game_state = GameState()\r\n\r\n    def handle_event(self, event):\r\n        raise NotImplementedError\r\n\r\n    def update(self, dt):\r\n        raise NotImplementedError\r\n\r\n    def draw(self, screen):\r\n        raise NotImplementedError\r\n\r\n\r\nclass StartingMenuScene(Scene):\r\n    def __init__(self):\r\n        screen = GameState().screen\r\n        self.ui_manager = pygame_gui.UIManager((screen.width, screen.height))\r\n\r\n        self.title_label = pygame_gui.elements.UILabel(\r\n            relative_rect=pg.Rect((screen.width // 2 - 150, screen.height // 4), (300, 50)),\r\n            text='Awesome Game Title',\r\n            manager=self.ui_manager,\r\n            object_id='#main_menu_title'\r\n        )\r\n\r\n        self.start_button = pygame_gui.elements.UIButton(\r\n            relative_rect=pg.Rect((screen.width // 2 - 75, screen.height // 2), (150, 50)),\r\n            text='Start Game',\r\n            manager=self.ui_manager,\r\n            object_id='#start_game_button'\r\n        )\r\n\r\n    def handle_event(self, event):\r\n        self.ui_manager.process_events(event)\r\n\r\n        if event.type == pygame_gui.UI_BUTTON_PRESSED:\r\n            if event.ui_element == self.start_button:\r\n                start_fight = pg.event.Event(CHANGE_SCENE, {'scene': 'GameFightScene'})\r\n                pg.event.post(start_fight)\r\n\r\n    def update(self, dt):\r\n        self.ui_manager.update(dt)\r\n\r\n    def draw(self, screen):\r\n        screen.fill(pg.Color('#060607'))\r\n        self.ui_manager.draw_ui(screen)\r\n\r\n\r\nclass Camera:\r\n    \"\"\"Singleton\"\"\"\r\n    _instance = None\r\n\r\n    def __new__(cls, *args, **kwargs):\r\n        \"\"\"Singleton logic\"\"\"\r\n        if cls._instance is None:\r\n            cls._instance = super().__new__(cls)\r\n            cls._instance._initialized = False\r\n        return cls._instance\r\n\r\n    def __init__(self, vw=None, vh=None):\r\n        if not self._initialized:\r\n            self.vw = vw\r\n            self.vh = vh\r\n\r\n            # camera position in world coordinates (top-left corner of the viewport)\r\n            self.x = 0\r\n            self.y = 0\r\n            # Singleton logic\r\n            self._initialized = True\r\n\r\n    def move(self, dx, dy):\r\n        \"\"\"move camera by dx, dy in world space.\"\"\"\r\n        self.x += dx\r\n        self.y += dy\r\n\r\n    def set_position(self, x, y):\r\n        \"\"\"set camera position in world space.\"\"\"\r\n        self.x = x\r\n        self.y = y\r\n\r\n    def apply(self, target_rect):\r\n        \"\"\"\r\n        :arg world rect\r\n        :returns screen rect\r\n        \"\"\"\r\n        return target_rect.move(-self.x, -self.y)\r\n\r\n    def world_to_screen(self, pos):\r\n        \"\"\"\r\n        :arg world coords\r\n        :returns screen coords\r\n        \"\"\"\r\n        return (pos[0] - self.x, pos[1] - self.y)\r\n\r\nclass GameFightScene(Scene):\r\n    \"\"\"container for gameplay logic\"\"\"\r\n\r\n    def __init__(self):\r\n        super().__init__()\r\n\r\n        self.state = GameState()\r\n        self.screen = self.state.screen\r\n        self.characters = []\r\n\r\n        self.ground_rect = pg.Rect(0, self.screen.height - 100, self.screen.width, 100)\r\n\r\n        self.characters.append(Character(x=100, y=200, facing='left'))\r\n        self.characters.append(Character(x=self.screen.width-300, y=200, facing='right'))\r\n\r\n        for character, player in zip(self.characters, [ACTION.PLAYER1, ACTION.PLAYER2]):\r\n            self.state.event_manager.subscribe(player.JUMP, character.jump)\r\n            self.state.event_manager.subscribe(player.FACE_RIGHT, character.face_right)\r\n            self.state.event_manager.subscribe(player.FACE_LEFT, character.face_left)\r\n            self.state.event_manager.subscribe(player.ATTACK_MAIN, character.attack1)\r\n            self.state.event_manager.subscribe(player.ATTACK_SECONDARY, character.attack2)\r\n            self.state.event_manager.subscribe(player.SHIELD, character.shield)\r\n\r\n\r\n    def handle_event(self, event):\r\n        self.state.event_manager.handle_event(event)\r\n\r\n    def update(self, dt):\r\n        if dt > 3:\r\n            print(f\"⚠\uFE0F Warning: delta_time = {dt:.2f}s — are you passing milliseconds?\")\r\n\r\n        for character in self.characters:\r\n            character.update(dt)\r\n            character.collide_ground(self.ground_rect)\r\n\r\n    def draw(self, screen):\r\n        screen.fill(SKY_COLOR)\r\n        pg.draw.rect(screen, GROUND_COLOR, self.ground_rect)\r\n\r\n        for character in self.characters:\r\n            screen.blit(source=character.sprite, dest=character.position)\r\n\r\nif __name__ == '__main__':\r\n    pg.init()\r\n\r\n    game_state = GameState()\r\n    game_state.screen = pg.display.set_mode(SCREEN_SIZE)\r\n    screen = game_state.screen\r\n    pg.display.set_caption('Combat')\r\n\r\n    game_state.current_scene = StartingMenuScene()\r\n\r\n    clock = pg.time.Clock()\r\n\r\n    while game_state.running:\r\n        delta_time = clock.tick(60) / 1000.0\r\n\r\n        for event in pg.event.get():\r\n            if event.type == pg.QUIT:\r\n                game_state.running = False\r\n\r\n            if event.type == CHANGE_SCENE:\r\n                if event.scene == 'GameFightScene':\r\n                    game_state.current_scene = GameFightScene()\r\n            game_state.current_scene.handle_event(event)\r\n\r\n        game_state.current_scene.update(dt=delta_time)\r\n        game_state.current_scene.draw(screen)\r\n        pg.display.flip()\r\n\r\n    pg.quit()\r\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/main.py b/main.py
+--- a/main.py	(revision 48ce176f8d05ebec5297b2d9fc0646afeebc15ce)
++++ b/main.py	(date 1753074852011)
+@@ -113,16 +113,16 @@
+ 
+         self.ground_rect = pg.Rect(0, self.screen.height - 100, self.screen.width, 100)
+ 
+-        self.characters.append(Character(x=100, y=200, facing='left'))
+-        self.characters.append(Character(x=self.screen.width-300, y=200, facing='right'))
++        self.characters.append(Character(player=PLAYER1, x=100, y=200, facing='left'))
++        self.characters.append(Character(player=PLAYER2, x=self.screen.width-300, y=200, facing='right'))
+ 
+-        for character, player in zip(self.characters, [ACTION.PLAYER1, ACTION.PLAYER2]):
+-            self.state.event_manager.subscribe(player.JUMP, character.jump)
+-            self.state.event_manager.subscribe(player.FACE_RIGHT, character.face_right)
+-            self.state.event_manager.subscribe(player.FACE_LEFT, character.face_left)
+-            self.state.event_manager.subscribe(player.ATTACK_MAIN, character.attack1)
+-            self.state.event_manager.subscribe(player.ATTACK_SECONDARY, character.attack2)
+-            self.state.event_manager.subscribe(player.SHIELD, character.shield)
++        for character in self.characters:
++            self.state.event_manager.subscribe(character.player.JUMP, character.jump)
++            self.state.event_manager.subscribe(character.player.FACE_RIGHT, character.face_right)
++            self.state.event_manager.subscribe(character.player.FACE_LEFT, character.face_left)
++            self.state.event_manager.subscribe(character.player.ATTACK_MAIN, character.attack1)
++            self.state.event_manager.subscribe(character.player.ATTACK_SECONDARY, character.attack2)
++            self.state.event_manager.subscribe(character.player.SHIELD, character.shield)
+ 
+ 
+     def handle_event(self, event):
+Index: character.py
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>import pygame as pg\r\nimport json\r\nimport numpy as np\r\nfrom config import *\r\nfrom state import GameState\r\n\r\n\r\nclass AbstractCharacterSubsystem:\r\n    def update(self, dt):\r\n        raise NotImplementedError\r\n\r\n\r\nclass CharacterPhysics(AbstractCharacterSubsystem):\r\n    def __init__(self, rect, x=0, y=0, gravity=GRAVITY, friction=FRICTION):\r\n        self._on_ground = False\r\n        self.rect = rect\r\n        self.x = x\r\n        self.y = y\r\n        self._velocity = np.array([0.0, 0.0])\r\n        self._gravity = gravity\r\n        self._friction = friction\r\n\r\n    def jump(self, strength):\r\n        # Allow jump only if on the ground\r\n        if self._on_ground:\r\n            self._velocity[1] = -strength  # Simple fixed jump velocity upwards\r\n            self._on_ground = False\r\n\r\n    def update(self, dt):\r\n        # gravity\r\n        self._velocity[1] += self._gravity * dt\r\n\r\n        # horizontal ground friction\r\n        if self._on_ground:\r\n            self._velocity[0] *= self._friction\r\n\r\n        # integrate\r\n        self.x += self._velocity[0] * dt\r\n        self.y += self._velocity[1] * dt\r\n\r\n        self.rect.x = int(self.x)\r\n        self.rect.y = int(self.y)\r\n\r\n    def resolve_environment_collisions(self, ground):\r\n        # Simple ground collision detection and resolution\r\n        if self.rect.colliderect(ground):\r\n            # Place character on top of the ground\r\n            self.rect.bottom = ground.top\r\n            self.y = self.rect.y\r\n            self._velocity[1] = 0\r\n            self._on_ground = True\r\n\r\n\r\n    def apply_velocity(self, velocity_delta: np.ndarray):\r\n        self._velocity += velocity_delta\r\n\r\n    def move_x(self, dx):\r\n        self._velocity[0] = dx\r\n\r\n\r\n\r\nclass CharacterState(AbstractCharacterSubsystem):\r\n    def __init__(self, animation_manager):\r\n        self.animation_manager = animation_manager\r\n\r\n    def update(self, dt):\r\n        pass  # Update logic if needed, e.g., animation timing\r\n\r\n    def handle_event(self, event):\r\n        key_to_animation = {\r\n            pg.K_RIGHT: \"walk_forward\",\r\n            pg.K_LEFT: \"walk_backwards\",\r\n            pg.K_a: \"punch\",\r\n            pg.K_s: \"double_punch\",\r\n            pg.K_k: \"kick\",\r\n            pg.K_l: \"double_kick\",\r\n            pg.K_SPACE: \"jump\"\r\n        }\r\n\r\n        if event.type == pg.KEYDOWN:\r\n            # Flip character direction based on input\r\n            if event.key == pg.K_RIGHT:\r\n                self.animation_manager.face('right')\r\n            elif event.key == pg.K_LEFT:\r\n                self.animation_manager.face('left')\r\n\r\n            # Trigger the corresponding animation\r\n            animation = key_to_animation.get(event.key)\r\n            if animation:\r\n                self.animation_manager.start_animation(animation)\r\n\r\n\r\nclass CharacterAnimation(AbstractCharacterSubsystem):\r\n    def __init__(self, sprite_sheet_path, sprite_metadata_path, fps=FPS, scale=SCALE, side='right'):\r\n        self.fps = fps\r\n\r\n        self.sprite_sheet = pg.image.load(sprite_sheet_path).convert_alpha()\r\n        self.sprite_metadata, self.animation_metadata = self._load_metadata(sprite_metadata_path)\r\n        self.frame_rects = self._get_frame_rects()\r\n\r\n        self.current_frame_index = 0\r\n        self.current_animation_frame_index = 0\r\n        self.frame_cooldown = 1 / fps\r\n        self.current_frame_screentime = 0\r\n        self.state = 'idle'\r\n        self.side = 'right'\r\n\r\n        first_rect = self.frame_rects[0]\r\n        self.sprite_width = first_rect.width * scale\r\n        self.sprite_height = first_rect.height * scale\r\n\r\n        self.frames = {\r\n            'right': self._slice_frames(),\r\n            'left': [pg.transform.flip(f, True, False) for f in self._slice_frames()]\r\n        }\r\n\r\n        self.masks = {\r\n            'right': [pg.mask.from_surface(f) for f in self.frames['right']],\r\n            'left': [pg.mask.from_surface(f) for f in self.frames['left']]\r\n        }\r\n\r\n        self.current_frame = self.frames[self.side][0]\r\n        self.current_mask = self.masks[self.side][0]\r\n\r\n    def _load_metadata(self, metadata_path):\r\n        with open(metadata_path, 'r', encoding='utf-8') as f:\r\n            data = json.load(f)\r\n\r\n        sorted_frame_keys = sorted(data['frames'].keys(), key=lambda name: int(''.join(filter(str.isdigit, name))))\r\n        animation_frame_keys = data['animations']\r\n\r\n        return [data['frames'][name]['frame'] for name in sorted_frame_keys], animation_frame_keys\r\n\r\n    def _get_frame_rects(self):\r\n        return [pg.Rect(f['x'], f['y'], f['w'], f['h']) for f in self.sprite_metadata]\r\n\r\n    def _slice_frames(self):\r\n        frames = []\r\n        for rect in self.frame_rects:\r\n            # extract the raw frame\r\n            raw = self.sprite_sheet.subsurface(rect)\r\n            # scale to the target size and preserve alpha\r\n            frame = pg.transform.scale(raw, (self.sprite_width, self.sprite_height)).convert_alpha()\r\n            frames.append(frame)\r\n        return frames\r\n\r\n    def start_animation(self, animation_state):\r\n        if animation_state is not None:\r\n            if self.state != animation_state:\r\n                self.current_animation_frame_index = 0\r\n                self.state = animation_state\r\n\r\n    def face(self, side):\r\n        if side not in ('left', 'right'):\r\n            print(f\"[Warning] Invalid side '{side}': must be 'left' or 'right'\")\r\n            return\r\n\r\n        if side != self.side:\r\n            self.side = side\r\n\r\n    def update(self, dt):\r\n        \"\"\"dt in s\"\"\"\r\n\r\n        self.current_frame_screentime += dt\r\n        animation = self.animation_metadata[self.state]\r\n        if self.current_animation_frame_index >= len(animation['frames']):\r\n            if animation['loop']:\r\n                self.current_animation_frame_index = 0\r\n            else:\r\n                self.state = 'idle'\r\n                animation = self.animation_metadata['idle']\r\n                self.current_animation_frame_index = 0\r\n\r\n        if self.current_frame_screentime >= self.frame_cooldown:\r\n            self.current_frame_index = animation['frames'][self.current_animation_frame_index]\r\n            self.current_animation_frame_index += 1\r\n            self.current_frame_screentime -= self.frame_cooldown\r\n            self.current_frame = self.frames[self.side][self.current_frame_index]\r\n            self.current_mask = self.masks[self.side][self.current_frame_index]\r\n\r\nclass CharacterCombat(AbstractCharacterSubsystem):\r\n    def __init__(self, animation_manager, combo_timeout=0.5):\r\n        self.animation_manager = animation_manager\r\n        self._combo_timeout = combo_timeout\r\n\r\n        self._last_attack_time = 0\r\n        self._attack1_combo_index = 0\r\n        self._attack2_combo_index = 0\r\n\r\n        self._combo_sequences = {\r\n            'attack1': ['punch', 'double_punch'],\r\n            'attack2': ['kick', 'double_kick']\r\n        }\r\n\r\n    def update(self, dt):\r\n        self._last_attack_time += dt\r\n\r\n    def attack1(self):\r\n        if self._last_attack_time > self._combo_timeout:\r\n            self._attack1_combo_index = 0\r\n\r\n        combo = self._combo_sequences['attack1']\r\n        anim = combo[self._attack1_combo_index]\r\n        self.animation_manager.start_animation(anim)\r\n\r\n        self._attack1_combo_index = (self._attack1_combo_index + 1) % len(combo)\r\n        self._last_attack_time = 0\r\n\r\n    def attack2(self):\r\n        if self._last_attack_time > self._combo_timeout:\r\n            self._attack2_combo_index = 0\r\n\r\n        combo = self._combo_sequences['attack2']\r\n        anim = combo[self._attack2_combo_index]\r\n        self.animation_manager.start_animation(anim)\r\n\r\n        self._attack2_combo_index = (self._attack2_combo_index + 1) % len(combo)\r\n        self._last_attack_time = 0\r\n\r\n    def shield(self):\r\n        self.animation_manager.start_animation('idle')\r\n\r\nclass Character:\r\n    def __init__(self, x, y, facing='right', animation_cls=CharacterAnimation, physics_cls=CharacterPhysics, combat_cls=CharacterCombat):\r\n        \"\"\"\r\n        Facade for subsystems\r\n        \"\"\"\r\n        self._animation = animation_cls(SPRITESHEET, METADATA, side=facing)\r\n        self._physics = physics_cls(rect=self.sprite.get_rect(), x=x, y=y)\r\n        self._combat = combat_cls(self._animation)\r\n\r\n    def update(self, dt):\r\n        self._animation.update(dt)\r\n        self._physics.update(dt)\r\n\r\n    def collide_ground(self, ground_rect):\r\n        self._physics.resolve_environment_collisions(ground_rect)\r\n\r\n    def jump(self, action):\r\n        self._physics.jump(JUMP_STRENGTH)\r\n        print('jump')\r\n\r\n    def face_right(self, action):\r\n        self._animation.face('right')\r\n\r\n    def face_left(self, action):\r\n        self._animation.face('left')\r\n\r\n    def walk(self, action):\r\n        self._physics.move_x(WALK_SPEED)\r\n        self._animation.start_animation('walk_forward')\r\n\r\n    def attack1(self, action):\r\n        self._combat.attack1()\r\n\r\n    def attack2(self, action):\r\n        self._combat.attack2()\r\n\r\n    def shield(self, action):\r\n        self._combat.shield()\r\n\r\n    @property\r\n    def sprite(self):\r\n        return self._animation.current_frame\r\n\r\n    @property\r\n    def mask(self):\r\n        return self._animation.current_mask\r\n\r\n    @property\r\n    def position(self):\r\n        return (self._physics.x, self._physics.y)\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/character.py b/character.py
+--- a/character.py	(revision 48ce176f8d05ebec5297b2d9fc0646afeebc15ce)
++++ b/character.py	(date 1753069555810)
+@@ -27,6 +27,7 @@
+             self._on_ground = False
+ 
+     def update(self, dt):
++
+         # gravity
+         self._velocity[1] += self._gravity * dt
+ 
+@@ -42,15 +43,12 @@
+         self.rect.y = int(self.y)
+ 
+     def resolve_environment_collisions(self, ground):
+-        # Simple ground collision detection and resolution
+         if self.rect.colliderect(ground):
+-            # Place character on top of the ground
+             self.rect.bottom = ground.top
+             self.y = self.rect.y
+             self._velocity[1] = 0
+             self._on_ground = True
+ 
+-
+     def apply_velocity(self, velocity_delta: np.ndarray):
+         self._velocity += velocity_delta
+ 
+@@ -221,10 +219,11 @@
+         self.animation_manager.start_animation('idle')
+ 
+ class Character:
+-    def __init__(self, x, y, facing='right', animation_cls=CharacterAnimation, physics_cls=CharacterPhysics, combat_cls=CharacterCombat):
++    def __init__(self, player, x, y, facing='right', animation_cls=CharacterAnimation, physics_cls=CharacterPhysics, combat_cls=CharacterCombat):
+         """
+         Facade for subsystems
+         """
++        self.player = player
+         self._animation = animation_cls(SPRITESHEET, METADATA, side=facing)
+         self._physics = physics_cls(rect=self.sprite.get_rect(), x=x, y=y)
+         self._combat = combat_cls(self._animation)
+@@ -238,7 +237,6 @@
+ 
+     def jump(self, action):
+         self._physics.jump(JUMP_STRENGTH)
+-        print('jump')
+ 
+     def face_right(self, action):
+         self._animation.face('right')
+@@ -247,8 +245,7 @@
+         self._animation.face('left')
+ 
+     def walk(self, action):
+-        self._physics.move_x(WALK_SPEED)
+-        self._animation.start_animation('walk_forward')
++        pass
+ 
+     def attack1(self, action):
+         self._combat.attack1()
+Index: config.py
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>import pygame as pg\r\nimport pygame_gui\r\nimport numpy as np\r\nfrom enum import Enum, auto\r\n\r\nSCREEN_WIDTH = 800\r\nSCREEN_HEIGHT = 600\r\nSCREEN_SIZE = (SCREEN_WIDTH, SCREEN_HEIGHT)\r\n\r\nCHANGE_SCENE = pg.event.custom_type()\r\n\r\nGROUND_COLOR = (80, 150, 80)\r\nSKY_COLOR = (135, 206, 235)\r\nWHITE = (255, 255, 255)\r\n\r\nSPRITESHEET = 'assets/base_character_spritesheet.png'\r\nMETADATA = 'assets/base_character_metadata.json'\r\nFPS = 12\r\nSCALE = 8\r\n\r\nGRAVITY = 1200\r\nFRICTION = 0.8\r\nJUMP_STRENGTH = 500\r\nWALK_SPEED = 10\r\n\r\nclass ACTION(Enum):\r\n    EMPTY = auto()\r\n\r\nclass PLAYER1(Enum):\r\n    JUMP = auto()\r\n    FACE_RIGHT = auto()\r\n    FACE_LEFT = auto()\r\n    ATTACK_MAIN = auto()\r\n    ATTACK_SECONDARY = auto()\r\n    SHIELD = auto()\r\n    MOVE_RIGHT = auto()\r\n    MOVE_LEFT = auto()\r\n\r\nclass PLAYER2(Enum):\r\n    JUMP = auto()\r\n    FACE_RIGHT = auto()\r\n    FACE_LEFT = auto()\r\n    ATTACK_MAIN = auto()\r\n    ATTACK_SECONDARY = auto()\r\n    SHIELD = auto()\r\n    MOVE_RIGHT = auto()\r\n    MOVE_LEFT = auto()\r\n\r\nACTION.PLAYER1 = PLAYER1\r\nACTION.PLAYER2 = PLAYER2\r\n\r\n\r\n\r\n\r\n\r\n\r\n\r\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/config.py b/config.py
+--- a/config.py	(revision 48ce176f8d05ebec5297b2d9fc0646afeebc15ce)
++++ b/config.py	(date 1753063243928)
+@@ -19,9 +19,9 @@
+ SCALE = 8
+ 
+ GRAVITY = 1200
+-FRICTION = 0.8
++FRICTION = 0.93
+ JUMP_STRENGTH = 500
+-WALK_SPEED = 10
++WALK_SPEED = 120
+ 
+ class ACTION(Enum):
+     EMPTY = auto()
+Index: input.py
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.BaseRevisionTextPatchEP
+<+>from config import ACTION\r\nimport pygame as pg\r\nimport json\r\n\r\nclass EventManager:\r\n    def __init__(self):\r\n        self.listeners = {}\r\n        self._key_map = {\r\n            pg.K_w: ACTION.PLAYER1.JUMP,\r\n            pg.K_d: ACTION.PLAYER1.FACE_RIGHT,\r\n            pg.K_a: ACTION.PLAYER1.FACE_LEFT,\r\n            pg.K_f: ACTION.PLAYER1.ATTACK_MAIN,\r\n            pg.K_g: ACTION.PLAYER1.ATTACK_SECONDARY,\r\n            pg.K_r: ACTION.PLAYER1.SHIELD,\r\n\r\n            pg.K_UP: ACTION.PLAYER2.JUMP,\r\n            pg.K_RIGHT: ACTION.PLAYER2.FACE_RIGHT,\r\n            pg.K_LEFT: ACTION.PLAYER2.FACE_LEFT,\r\n            pg.K_KP1: ACTION.PLAYER2.ATTACK_MAIN,\r\n            pg.K_KP2: ACTION.PLAYER2.ATTACK_SECONDARY,\r\n            pg.K_KP3: ACTION.PLAYER2.SHIELD,\r\n        }\r\n\r\n        self._held_key_map = {\r\n            pg.K_a: ACTION.PLAYER1.MOVE_LEFT,\r\n            pg.K_d: ACTION.PLAYER1.MOVE_RIGHT,\r\n\r\n            pg.K_LEFT: ACTION.PLAYER2.MOVE_LEFT,\r\n            pg.K_RIGHT: ACTION.PLAYER2.MOVE_RIGHT,\r\n        }\r\n\r\n        self.event_action_mappers = {\r\n            pg.KEYDOWN: self._map_key_event,\r\n            pg.KEYUP: self._map_key_event,\r\n            pg.MOUSEBUTTONDOWN: self._map_mouse_event,\r\n            pg.MOUSEBUTTONUP: self._map_mouse_event,\r\n            pg.USEREVENT: self._map_user_event,\r\n        }\r\n        self.load_mappings_from_json('dynamic_files/keymap.json')\r\n        print(self._key_map)\r\n        print(self._held_key_map)\r\n\r\n    def load_mappings_from_json(self, json_path):\r\n        with open(json_path, 'r') as f:\r\n            data = json.load(f)\r\n\r\n        def get_pg_constant(name):\r\n            const = getattr(pg, name, None)\r\n            if const is None:\r\n                print(f\"[WARN] Unknown pygame constant: '{name}'\")\r\n            return const\r\n\r\n        def get_action_constant(name):\r\n            obj = ACTION  # starting point\r\n\r\n            for part in name.split(\".\"):\r\n                obj = getattr(obj, part, None)\r\n                if obj is None:\r\n                    print(f\"[WARN] Unknown action constant path: '{name}' (failed at '{part}')\")\r\n                    return None\r\n\r\n            return obj\r\n\r\n        self._key_map = {\r\n            get_pg_constant(k): get_action_constant(v)\r\n            for k, v in data.get(\"key_map\", {}).items()\r\n            if get_pg_constant(k) is not None\r\n        }\r\n\r\n        self._held_key_map = {\r\n            get_pg_constant(k): get_action_constant(v)\r\n            for k, v in data.get(\"held_key_map\", {}).items()\r\n            if get_pg_constant(k) is not None\r\n        }\r\n\r\n    def subscribe(self, action, callback):\r\n        self.listeners.setdefault(action, []).append(callback)\r\n\r\n    def handle_event(self, event):\r\n        action = self._map_event_to_action(event)\r\n        if action and action in self.listeners:\r\n            for callback in self.listeners[action]:\r\n                callback(action)\r\n\r\n    def unsubscribe(self, action, callback=None):\r\n        listeners = self.listeners.get(action)\r\n        if not listeners:\r\n            return\r\n        if callback is None:\r\n            # remove all callbacks for this action\r\n            del self.listeners[action]\r\n        else:\r\n            try:\r\n                listeners.remove(callback)\r\n            except ValueError:\r\n                pass\r\n            else:\r\n                if not listeners:\r\n                    del self.listeners[action]\r\n\r\n    def _map_event_to_action(self, event):\r\n        mapper = self.event_action_mappers.get(event.type)\r\n        return mapper(event) if mapper else None\r\n\r\n    def _map_key_event(self, event):\r\n        if event.type == pg.KEYDOWN:\r\n            return self._key_map.get(event.key)\r\n        else:\r\n            return ACTION.EMPTY\r\n\r\n    def _map_mouse_event(self, event):\r\n        mouse_map = {\r\n            # button_number: Action.ACTION_NAME,\r\n        }\r\n        return mouse_map.get(event.button)\r\n\r\n    def _map_user_event(self, event):\r\n        user_event_map = {\r\n            # 'event_code': Action.ACTION_NAME,\r\n        }\r\n        return user_event_map.get(getattr(event, 'code', None))\r\n\r\n    def handle_held_keys(self):\r\n        for key in self._held_key_map:\r\n            action = self._held_key_map[key]\r\n            if action in self.listeners:\r\n                for callback in self.listeners[action]:\r\n                    callback(action)\r\n\r\n\r\n
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/input.py b/input.py
+--- a/input.py	(revision 48ce176f8d05ebec5297b2d9fc0646afeebc15ce)
++++ b/input.py	(date 1753074852002)
+@@ -5,29 +5,8 @@
+ class EventManager:
+     def __init__(self):
+         self.listeners = {}
+-        self._key_map = {
+-            pg.K_w: ACTION.PLAYER1.JUMP,
+-            pg.K_d: ACTION.PLAYER1.FACE_RIGHT,
+-            pg.K_a: ACTION.PLAYER1.FACE_LEFT,
+-            pg.K_f: ACTION.PLAYER1.ATTACK_MAIN,
+-            pg.K_g: ACTION.PLAYER1.ATTACK_SECONDARY,
+-            pg.K_r: ACTION.PLAYER1.SHIELD,
+-
+-            pg.K_UP: ACTION.PLAYER2.JUMP,
+-            pg.K_RIGHT: ACTION.PLAYER2.FACE_RIGHT,
+-            pg.K_LEFT: ACTION.PLAYER2.FACE_LEFT,
+-            pg.K_KP1: ACTION.PLAYER2.ATTACK_MAIN,
+-            pg.K_KP2: ACTION.PLAYER2.ATTACK_SECONDARY,
+-            pg.K_KP3: ACTION.PLAYER2.SHIELD,
+-        }
+-
+-        self._held_key_map = {
+-            pg.K_a: ACTION.PLAYER1.MOVE_LEFT,
+-            pg.K_d: ACTION.PLAYER1.MOVE_RIGHT,
+-
+-            pg.K_LEFT: ACTION.PLAYER2.MOVE_LEFT,
+-            pg.K_RIGHT: ACTION.PLAYER2.MOVE_RIGHT,
+-        }
++        self._key_map = {}
++        self._held_key_map = {}
+ 
+         self.event_action_mappers = {
+             pg.KEYDOWN: self._map_key_event,
+@@ -37,10 +16,9 @@
+             pg.USEREVENT: self._map_user_event,
+         }
+         self.load_mappings_from_json('dynamic_files/keymap.json')
+-        print(self._key_map)
+-        print(self._held_key_map)
+ 
+     def load_mappings_from_json(self, json_path):
++        # TODO: implement keybinding at runtime
+         with open(json_path, 'r') as f:
+             data = json.load(f)
+ 
+@@ -62,27 +40,18 @@
+             return obj
+ 
+         self._key_map = {
+-            get_pg_constant(k): get_action_constant(v)
++            get_action_constant(k): get_pg_constant(v)
+             for k, v in data.get("key_map", {}).items()
+-            if get_pg_constant(k) is not None
+-        }
+-
+-        self._held_key_map = {
+-            get_pg_constant(k): get_action_constant(v)
+-            for k, v in data.get("held_key_map", {}).items()
+-            if get_pg_constant(k) is not None
++            if get_pg_constant(v) is not None
+         }
+ 
+     def subscribe(self, action, callback):
+         self.listeners.setdefault(action, []).append(callback)
+ 
+-    def handle_event(self, event):
+-        action = self._map_event_to_action(event)
+-        if action and action in self.listeners:
+-            for callback in self.listeners[action]:
+-                callback(action)
+-
+     def unsubscribe(self, action, callback=None):
++        """
++        untested
++        """
+         listeners = self.listeners.get(action)
+         if not listeners:
+             return
+@@ -98,6 +67,15 @@
+                 if not listeners:
+                     del self.listeners[action]
+ 
++    def bind_held_key(self, action, callback):
++        callback()
++
++    def handle_event(self, event):
++        action = self._map_event_to_action(event)
++        if action and action in self.listeners:
++            for callback in self.listeners[action]:
++                callback(action)
++
+     def _map_event_to_action(self, event):
+         mapper = self.event_action_mappers.get(event.type)
+         return mapper(event) if mapper else None
+@@ -121,10 +99,8 @@
+         return user_event_map.get(getattr(event, 'code', None))
+ 
+     def handle_held_keys(self):
++        keys = pg.key.get_pressed()
+         for key in self._held_key_map:
+             action = self._held_key_map[key]
+-            if action in self.listeners:
+-                for callback in self.listeners[action]:
+-                    callback(action)
+ 
+ 
+Index: .idea/inspectionProfiles/profiles_settings.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/inspectionProfiles/profiles_settings.xml b/.idea/inspectionProfiles/profiles_settings.xml
+new file mode 100644
+--- /dev/null	(date 1752898704607)
++++ b/.idea/inspectionProfiles/profiles_settings.xml	(date 1752898704607)
+@@ -0,0 +1,6 @@
++<component name="InspectionProjectProfileManager">
++  <settings>
++    <option name="USE_PROJECT_PROFILE" value="false" />
++    <version value="1.0" />
++  </settings>
++</component>
+\ No newline at end of file
+Index: .idea/misc.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/misc.xml b/.idea/misc.xml
+new file mode 100644
+--- /dev/null	(date 1752898704578)
++++ b/.idea/misc.xml	(date 1752898704578)
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<project version="4">
++  <component name="Black">
++    <option name="sdkName" value="Python 3.12 (Mortal Kombat)" />
++  </component>
++  <component name="ProjectRootManager" version="2" project-jdk-name="Python 3.12 (Mortal Kombat)" project-jdk-type="Python SDK" />
++</project>
+\ No newline at end of file
+Index: .idea/vcs.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/vcs.xml b/.idea/vcs.xml
+new file mode 100644
+--- /dev/null	(date 1752898704645)
++++ b/.idea/vcs.xml	(date 1752898704645)
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<project version="4">
++  <component name="VcsDirectoryMappings">
++    <mapping directory="$PROJECT_DIR$" vcs="Git" />
++  </component>
++</project>
+\ No newline at end of file
+Index: .idea/Mortal Kombat.iml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/Mortal Kombat.iml b/.idea/Mortal Kombat.iml
+new file mode 100644
+--- /dev/null	(date 1752898704507)
++++ b/.idea/Mortal Kombat.iml	(date 1752898704507)
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<module type="PYTHON_MODULE" version="4">
++  <component name="NewModuleRootManager">
++    <content url="file://$MODULE_DIR$">
++      <excludeFolder url="file://$MODULE_DIR$/.venv" />
++    </content>
++    <orderEntry type="inheritedJdk" />
++    <orderEntry type="sourceFolder" forTests="false" />
++  </component>
++</module>
+\ No newline at end of file
+Index: .idea/modules.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/modules.xml b/.idea/modules.xml
+new file mode 100644
+--- /dev/null	(date 1752898704529)
++++ b/.idea/modules.xml	(date 1752898704529)
+@@ -0,0 +1,8 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<project version="4">
++  <component name="ProjectModuleManager">
++    <modules>
++      <module fileurl="file://$PROJECT_DIR$/.idea/Mortal Kombat.iml" filepath="$PROJECT_DIR$/.idea/Mortal Kombat.iml" />
++    </modules>
++  </component>
++</project>
+\ No newline at end of file
+Index: .idea/.gitignore
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/.gitignore b/.idea/.gitignore
+new file mode 100644
+--- /dev/null	(date 1752898702706)
++++ b/.idea/.gitignore	(date 1752898702706)
+@@ -0,0 +1,3 @@
++# Default ignored files
++/shelf/
++/workspace.xml
+Index: .idea/inspectionProfiles/Project_Default.xml
+IDEA additional info:
+Subsystem: com.intellij.openapi.diff.impl.patch.CharsetEP
+<+>UTF-8
+===================================================================
+diff --git a/.idea/inspectionProfiles/Project_Default.xml b/.idea/inspectionProfiles/Project_Default.xml
+new file mode 100644
+--- /dev/null	(date 1752898704478)
++++ b/.idea/inspectionProfiles/Project_Default.xml	(date 1752898704478)
+@@ -0,0 +1,6 @@
++<component name="InspectionProjectProfileManager">
++  <profile version="1.0">
++    <option name="myName" value="Project Default" />
++    <inspection_tool class="PyInterpreterInspection" enabled="false" level="WARNING" enabled_by_default="false" />
++  </profile>
++</component>
+\ No newline at end of file

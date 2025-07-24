@@ -1,0 +1,24 @@
+{
+  "key_map": {
+    "PLAYER1.JUMP": "K_w",
+    "PLAYER1.FACE_RIGHT": "K_d",
+    "PLAYER1.FACE_LEFT": "K_a",
+    "PLAYER1.ATTACK_MAIN": "K_f",
+    "PLAYER1.ATTACK_SECONDARY": "K_g",
+    "PLAYER1.SHIELD": "K_h",
+    "PLAYER2.JUMP": "K_UP",
+    "PLAYER2.FACE_RIGHT": "K_RIGHT",
+    "PLAYER2.FACE_LEFT": "K_LEFT",
+    "PLAYER2.ATTACK_MAIN": "K_KP1",
+    "PLAYER2.ATTACK_SECONDARY": "K_KP2",
+    "PLAYER2.SHIELD": "K_KP3"
+  },
+  "held_key_map": {
+    "PLAYER1.MOVE_LEFT": "K_a",
+    "PLAYER1.MOVE_RIGHT": "K_d",
+
+    "PLAYER2.MOVE_LEFT": "K_LEFT",
+    "PLAYER2.MOVE_RIGHT": "K_RIGHT"
+  }
+}
+
