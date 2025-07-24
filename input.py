@@ -5,29 +5,9 @@ import json
 class EventManager:
     def __init__(self):
         self.listeners = {}
-        self._key_map = {
-            pg.K_w: ACTION.PLAYER1.JUMP,
-            pg.K_d: ACTION.PLAYER1.FACE_RIGHT,
-            pg.K_a: ACTION.PLAYER1.FACE_LEFT,
-            pg.K_f: ACTION.PLAYER1.ATTACK_MAIN,
-            pg.K_g: ACTION.PLAYER1.ATTACK_SECONDARY,
-            pg.K_r: ACTION.PLAYER1.SHIELD,
+        self._key_map = {}
+        self._held_key_map = {}
 
-            pg.K_UP: ACTION.PLAYER2.JUMP,
-            pg.K_RIGHT: ACTION.PLAYER2.FACE_RIGHT,
-            pg.K_LEFT: ACTION.PLAYER2.FACE_LEFT,
-            pg.K_KP1: ACTION.PLAYER2.ATTACK_MAIN,
-            pg.K_KP2: ACTION.PLAYER2.ATTACK_SECONDARY,
-            pg.K_KP3: ACTION.PLAYER2.SHIELD,
-        }
-
-        self._held_key_map = {
-            pg.K_a: ACTION.PLAYER1.MOVE_LEFT,
-            pg.K_d: ACTION.PLAYER1.MOVE_RIGHT,
-
-            pg.K_LEFT: ACTION.PLAYER2.MOVE_LEFT,
-            pg.K_RIGHT: ACTION.PLAYER2.MOVE_RIGHT,
-        }
 
         self.event_action_mappers = {
             pg.KEYDOWN: self._map_key_event,
@@ -37,8 +17,6 @@ class EventManager:
             pg.USEREVENT: self._map_user_event,
         }
         self.load_mappings_from_json('dynamic_files/keymap.json')
-        print(self._key_map)
-        print(self._held_key_map)
 
     def load_mappings_from_json(self, json_path):
         with open(json_path, 'r') as f:
@@ -62,15 +40,15 @@ class EventManager:
             return obj
 
         self._key_map = {
-            get_pg_constant(k): get_action_constant(v)
+            get_pg_constant(v): get_action_constant(k)
             for k, v in data.get("key_map", {}).items()
-            if get_pg_constant(k) is not None
+            if get_action_constant(k) is not None
         }
 
         self._held_key_map = {
-            get_pg_constant(k): get_action_constant(v)
+            get_pg_constant(v): get_action_constant(k)
             for k, v in data.get("held_key_map", {}).items()
-            if get_pg_constant(k) is not None
+            if get_action_constant(k) is not None
         }
 
     def subscribe(self, action, callback):
@@ -81,6 +59,14 @@ class EventManager:
         if action and action in self.listeners:
             for callback in self.listeners[action]:
                 callback(action)
+
+    def get_held_actions(self):
+        pressed = pg.key.get_pressed()
+        actions = set()
+        for key, action in self._held_key_map.items():
+            if pressed[key]:
+                actions.add(action)
+        return actions
 
     def unsubscribe(self, action, callback=None):
         listeners = self.listeners.get(action)
@@ -120,11 +106,5 @@ class EventManager:
         }
         return user_event_map.get(getattr(event, 'code', None))
 
-    def handle_held_keys(self):
-        for key in self._held_key_map:
-            action = self._held_key_map[key]
-            if action in self.listeners:
-                for callback in self.listeners[action]:
-                    callback(action)
 
 
