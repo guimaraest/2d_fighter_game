@@ -103,7 +103,7 @@ class CharacterAnimation(AbstractCharacterSubsystem):
         self.frame_cooldown = 1 / fps
         self.current_frame_screentime = 0
         self.state = 'idle'
-        self.side = 'right'
+        self.side = side
 
         first_rect = self.frame_rects[0]
         self.sprite_width = first_rect.width * scale
@@ -221,10 +221,11 @@ class CharacterCombat(AbstractCharacterSubsystem):
         self.animation_manager.start_animation('idle')
 
 class Character:
-    def __init__(self, x, y, facing='right', animation_cls=CharacterAnimation, physics_cls=CharacterPhysics, combat_cls=CharacterCombat):
+    def __init__(self, player, x, y, facing='right', animation_cls=CharacterAnimation, physics_cls=CharacterPhysics, combat_cls=CharacterCombat):
         """
         Facade for subsystems
         """
+        self.player = player
         self._animation = animation_cls(SPRITESHEET, METADATA, side=facing)
         self._physics = physics_cls(rect=self.sprite.get_rect(), x=x, y=y)
         self._combat = combat_cls(self._animation)
@@ -236,19 +237,23 @@ class Character:
     def collide_ground(self, ground_rect):
         self._physics.resolve_environment_collisions(ground_rect)
 
+    def handle_held_actions(self, held_actions):
+        if self.player.MOVE_RIGHT in held_actions:
+            self._animation.start_animation('walk_forward')
+            self._physics.move_x(WALK_SPEED)
+        elif self.player.MOVE_LEFT in held_actions:
+            self._animation.start_animation('walk_forward')
+            self._physics.move_x(-WALK_SPEED)
+
     def jump(self, action):
         self._physics.jump(JUMP_STRENGTH)
-        print('jump')
+        self._animation.start_animation('jump')
 
     def face_right(self, action):
         self._animation.face('right')
 
     def face_left(self, action):
         self._animation.face('left')
-
-    def walk(self, action):
-        self._physics.move_x(WALK_SPEED)
-        self._animation.start_animation('walk_forward')
 
     def attack1(self, action):
         self._combat.attack1()

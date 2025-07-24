@@ -113,8 +113,8 @@ class GameFightScene(Scene):
 
         self.ground_rect = pg.Rect(0, self.screen.height - 100, self.screen.width, 100)
 
-        self.characters.append(Character(x=100, y=200, facing='left'))
-        self.characters.append(Character(x=self.screen.width-300, y=200, facing='right'))
+        self.characters.append(Character(player=PLAYER1, x=100, y=200, facing='right'))
+        self.characters.append(Character(player=PLAYER2, x=self.screen.width-300, y=200, facing='left'))
 
         for character, player in zip(self.characters, [ACTION.PLAYER1, ACTION.PLAYER2]):
             self.state.event_manager.subscribe(player.JUMP, character.jump)
@@ -135,6 +135,9 @@ class GameFightScene(Scene):
         for character in self.characters:
             character.update(dt)
             character.collide_ground(self.ground_rect)
+            actions = self.state.event_manager.get_held_actions()
+            for character in self.characters:
+                character.handle_held_actions(actions)
 
     def draw(self, screen):
         screen.fill(SKY_COLOR)
