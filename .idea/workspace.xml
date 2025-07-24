@@ -4,7 +4,13 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="1efa8830-271d-43fb-a2f6-93eb95912057" name="Changes" comment="internal files" />
+    <list default="true" id="1efa8830-271d-43fb-a2f6-93eb95912057" name="Changes" comment="i just wanna checkout man">
+      <change afterPath="$PROJECT_DIR$/test_input.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/test_main.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/test_state.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/test_character.py" beforeDir="false" afterPath="$PROJECT_DIR$/test_character.py" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -39,7 +45,7 @@
   &quot;keyToString&quot;: {
     &quot;Python.main.executor&quot;: &quot;Run&quot;,
     &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;restore-working-key-inputs&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;testing&quot;,
     &quot;settings.editor.selected.configurable&quot;: &quot;preferences.keymap&quot;
   }
 }</component>
@@ -188,7 +194,23 @@
       <option name="project" value="LOCAL" />
       <updated>1753328422135</updated>
     </task>
-    <option name="localTasksCounter" value="14" />
+    <task id="LOCAL-00014" summary="internal pycharm change">
+      <option name="closed" value="true" />
+      <created>1753328631994</created>
+      <option name="number" value="00014" />
+      <option name="presentableId" value="LOCAL-00014" />
+      <option name="project" value="LOCAL" />
+      <updated>1753328631994</updated>
+    </task>
+    <task id="LOCAL-00015" summary="i just wanna checkout man">
+      <option name="closed" value="true" />
+      <created>1753328754555</created>
+      <option name="number" value="00015" />
+      <option name="presentableId" value="LOCAL-00015" />
+      <option name="project" value="LOCAL" />
+      <updated>1753328754555</updated>
+    </task>
+    <option name="localTasksCounter" value="16" />
     <servers />
   </component>
   <component name="Vcs.Log.Tabs.Properties">
@@ -228,6 +250,8 @@
     <MESSAGE value="implemented held key logic within character using event_manager.get_held_actions, fixed facing arg in Character" />
     <MESSAGE value="added testing module" />
     <MESSAGE value="internal files" />
-    <option name="LAST_COMMIT_MESSAGE" value="internal files" />
+    <MESSAGE value="internal pycharm change" />
+    <MESSAGE value="i just wanna checkout man" />
+    <option name="LAST_COMMIT_MESSAGE" value="i just wanna checkout man" />
   </component>
 </project>
