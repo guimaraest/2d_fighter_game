@@ -4,13 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="1efa8830-271d-43fb-a2f6-93eb95912057" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/test_character.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/character.py" beforeDir="false" afterPath="$PROJECT_DIR$/character.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/config.py" beforeDir="false" afterPath="$PROJECT_DIR$/config.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/input.py" beforeDir="false" afterPath="$PROJECT_DIR$/input.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/main.py" afterDir="false" />
-    </list>
+    <list default="true" id="1efa8830-271d-43fb-a2f6-93eb95912057" name="Changes" comment="internal files" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -45,7 +39,7 @@
   &quot;keyToString&quot;: {
     &quot;Python.main.executor&quot;: &quot;Run&quot;,
     &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;master&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;restore-working-key-inputs&quot;,
     &quot;settings.editor.selected.configurable&quot;: &quot;preferences.keymap&quot;
   }
 }</component>
@@ -162,7 +156,39 @@
       <option name="project" value="LOCAL" />
       <updated>1753060972113</updated>
     </task>
-    <option name="localTasksCounter" value="10" />
+    <task id="LOCAL-00010" summary="Added a method to get current held actions that translates current held keys to actions with held key map">
+      <option name="closed" value="true" />
+      <created>1753328333628</created>
+      <option name="number" value="00010" />
+      <option name="presentableId" value="LOCAL-00010" />
+      <option name="project" value="LOCAL" />
+      <updated>1753328333628</updated>
+    </task>
+    <task id="LOCAL-00011" summary="implemented held key logic within character using event_manager.get_held_actions, fixed facing arg in Character">
+      <option name="closed" value="true" />
+      <created>1753328402676</created>
+      <option name="number" value="00011" />
+      <option name="presentableId" value="LOCAL-00011" />
+      <option name="project" value="LOCAL" />
+      <updated>1753328402676</updated>
+    </task>
+    <task id="LOCAL-00012" summary="added testing module">
+      <option name="closed" value="true" />
+      <created>1753328410212</created>
+      <option name="number" value="00012" />
+      <option name="presentableId" value="LOCAL-00012" />
+      <option name="project" value="LOCAL" />
+      <updated>1753328410212</updated>
+    </task>
+    <task id="LOCAL-00013" summary="internal files">
+      <option name="closed" value="true" />
+      <created>1753328422135</created>
+      <option name="number" value="00013" />
+      <option name="presentableId" value="LOCAL-00013" />
+      <option name="project" value="LOCAL" />
+      <updated>1753328422135</updated>
+    </task>
+    <option name="localTasksCounter" value="14" />
     <servers />
   </component>
   <component name="Vcs.Log.Tabs.Properties">
@@ -198,6 +224,10 @@
     <MESSAGE value="Scene system" />
     <MESSAGE value="Renamed player actions from punch and kick to attack_main, attack_secondary and shield to generalize, bound the actions to character methods" />
     <MESSAGE value="Added held key actions that trigger callback every tick for smooth action, now loads all mappings dynamically from json" />
-    <option name="LAST_COMMIT_MESSAGE" value="Added held key actions that trigger callback every tick for smooth action, now loads all mappings dynamically from json" />
+    <MESSAGE value="Added a method to get current held actions that translates current held keys to actions with held key map" />
+    <MESSAGE value="implemented held key logic within character using event_manager.get_held_actions, fixed facing arg in Character" />
+    <MESSAGE value="added testing module" />
+    <MESSAGE value="internal files" />
+    <option name="LAST_COMMIT_MESSAGE" value="internal files" />
   </component>
 </project>
