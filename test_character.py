@@ -4,9 +4,17 @@ from unittest.mock import MagicMock, patch
 import pygame as pg
 
 from character import (
-    CharacterPhysics, CharacterState, CharacterAnimation,
+    CharacterPhysics, CharacterAnimation,
     CharacterCombat, Character
 )
+
+# Define constants used in the tests
+WALK_SPEED = 120
+JUMP_STRENGTH = 500
+FPS = 60
+SCALE = 1
+GRAVITY = 9.8
+FRICTION = 0.9
 
 
 # Ensure pygame display is initialized for Surface operations
@@ -147,42 +155,68 @@ def test_animation_start_animation_changes_state(animation_files):
 
 # --- CharacterCombat Tests ---
 
-def test_combat_attack1_triggers_animation():
-    anim = MagicMock()
-    combat = CharacterCombat(anim)
-    combat.attack1()
-    anim.start_animation.assert_called_with('punch')
+def test_combat_attack_main_triggers_combo():
+    combat = CharacterCombat(hurtboxes={'left': MagicMock(), 'right': MagicMock()})
+    attack_mask = MagicMock()
+
+    # First attack in combo
+    attack_name, hitbox = combat.attack_main(attack_mask)
+    assert attack_name == 'punch'
+    assert combat.combo_index_main == 1
+
+    # Second attack in combo
+    attack_name, hitbox = combat.attack_main(attack_mask)
+    assert attack_name == 'double_punch'
+    assert combat.combo_index_main == 0  # Should reset to 0 after combo sequence
 
 
-def test_combat_attack2_triggers_animation():
-    anim = MagicMock()
-    combat = CharacterCombat(anim)
-    combat.attack2()
-    anim.start_animation.assert_called_with('kick')
+def test_combat_attack_secondary_triggers_combo():
+    combat = CharacterCombat(hurtboxes={'left': MagicMock(), 'right': MagicMock()})
+    attack_mask = MagicMock()
+
+    # First attack in combo
+    attack_name, hitbox = combat.attack_secondary(attack_mask)
+    assert attack_name == 'kick'
+    assert combat.combo_index_secondary == 1
+
+    # Second attack in combo
+    attack_name, hitbox = combat.attack_secondary(attack_mask)
+    assert attack_name == 'double_kick'
+    assert combat.combo_index_secondary == 0  # Should reset to 0 after combo sequence
 
 
-def test_combat_shield_triggers_idle():
-    anim = MagicMock()
-    combat = CharacterCombat(anim)
+def test_combat_shield_clears_hitbox():
+    combat = CharacterCombat(hurtboxes={'left': MagicMock(), 'right': MagicMock()})
+    combat.current_hitbox = MagicMock()  # Simulate existing hitbox
+
     combat.shield()
-    anim.start_animation.assert_called_with('idle')
+    assert combat.current_hitbox is None
 
 
 def test_combat_combo_resets_on_timeout():
-    anim = MagicMock()
-    combat = CharacterCombat(anim, combo_timeout=0.1)
-    combat._last_attack_time = 0.2
-    combat._attack1_combo_index = 1
-    combat.attack1()
-    assert combat._attack1_combo_index == 1  # Should reset to 0 then increment to 1
+    combat = CharacterCombat(hurtboxes={'left': MagicMock(), 'right': MagicMock()})
+    attack_mask = MagicMock()
+
+    # First attack
+    combat.attack_main(attack_mask)
+    assert combat.combo_index_main == 1
+
+    # Simulate timeout
+    combat.last_attack_time = combat.combo_timeout + 0.1
+    combat.attack_main(attack_mask)
+    assert combat.combo_index_main == 1  # Should reset to 0 then increment to 1
 
 
-def test_combat_combo_cycles():
-    anim = MagicMock()
-    combat = CharacterCombat(anim)
-    for _ in range(3):
-        combat.attack1()
-    assert anim.start_animation.call_count == 3
+def test_combat_update_hurtbox():
+    combat = CharacterCombat(hurtboxes={'left': 'left_mask', 'right': 'right_mask'})
+
+    combat.update_hurtbox('left')
+    assert combat.current_hurtbox == 'left_mask'
+    assert combat.facing == 'left'
+
+    combat.update_hurtbox('right')
+    assert combat.current_hurtbox == 'right_mask'
+    assert combat.facing == 'right'
 
 
 # --- Character (Facade) Tests ---
@@ -208,8 +242,14 @@ def character_facade(dummy_player):
     # Provide a real pygame.Surface for .get_rect() to work
     anim.current_frame = pg.Surface((10, 10), pg.SRCALPHA)
     anim.current_mask = MagicMock()
+    anim.side = 'right'  # Initial facing direction
+
     phys = MagicMock()
     combat = MagicMock()
+
+    # Set return values for attack methods
+    combat.attack_main.return_value = ("punch", MagicMock())
+    combat.attack_secondary.return_value = ("kick", MagicMock())
 
     def anim_cls(*a, **k): return anim
 
@@ -228,10 +268,11 @@ def character_facade(dummy_player):
 
 
 def test_character_update_delegates(character_facade):
-    char, anim, phys, _ = character_facade
+    char, anim, phys, combat = character_facade
     char.update(0.1)
     anim.update.assert_called_with(0.1)
     phys.update.assert_called_with(0.1)
+    combat.update.assert_called_with(0.1)
 
 
 def test_character_collide_ground_delegates(character_facade):
@@ -245,46 +286,55 @@ def test_character_handle_held_actions_move_right(character_facade, dummy_player
     char, anim, phys, _ = character_facade
     char.handle_held_actions({dummy_player.MOVE_RIGHT})
     anim.start_animation.assert_called_with('walk_forward')
-    phys.move_x.assert_called_with(120)
+    phys.move_x.assert_called_with(WALK_SPEED)
 
 
 def test_character_handle_held_actions_move_left(character_facade, dummy_player):
     char, anim, phys, _ = character_facade
     char.handle_held_actions({dummy_player.MOVE_LEFT})
     anim.start_animation.assert_called_with('walk_forward')
-    phys.move_x.assert_called_with(-120)
+    phys.move_x.assert_called_with(-WALK_SPEED)
 
 
-def test_character_jump(character_facade, dummy_player):
+def test_character_jump_action(character_facade, dummy_player):
     char, anim, phys, _ = character_facade
-    char.jump(dummy_player.JUMP)
-    phys.jump.assert_called()
+    char.handle_action(dummy_player.JUMP)
+    phys.jump.assert_called_with(JUMP_STRENGTH)
     anim.start_animation.assert_called_with('jump')
 
 
-def test_character_face_right_and_left(character_facade, dummy_player):
-    char, anim, _, _ = character_facade
-    char.face_right(dummy_player.FACE_RIGHT)
+def test_character_face_direction_actions(character_facade, dummy_player):
+    char, anim, _, combat = character_facade
+    # Face right action
+    char.handle_action(dummy_player.FACE_RIGHT)
     anim.face.assert_called_with('right')
-    char.face_left(dummy_player.FACE_LEFT)
+    combat.update_hurtbox.assert_called_with('right')
+
+    # Face left action
+    char.handle_action(dummy_player.FACE_LEFT)
     anim.face.assert_called_with('left')
+    combat.update_hurtbox.assert_called_with('left')
 
 
-def test_character_attack1(character_facade, dummy_player):
+def test_character_attack_actions(character_facade, dummy_player):
+    char, anim, _, combat = character_facade
+    # Set up mock animation mask
+    anim.current_mask = "mock_mask"
+
+    # Main attack
+    char.handle_action(dummy_player.ATTACK_MAIN)
+    combat.attack_main.assert_called_with("mock_mask")
+    anim.start_animation.assert_called_with("punch")
+
+    # Secondary attack
+    char.handle_action(dummy_player.ATTACK_SECONDARY)
+    combat.attack_secondary.assert_called_with("mock_mask")
+    anim.start_animation.assert_called_with("kick")
+
+
+def test_character_shield_action(character_facade, dummy_player):
     char, _, _, combat = character_facade
-    char.attack1(dummy_player.ATTACK_MAIN)
-    combat.attack1.assert_called()
-
-
-def test_character_attack2(character_facade, dummy_player):
-    char, _, _, combat = character_facade
-    char.attack2(dummy_player.ATTACK_SECONDARY)
-    combat.attack2.assert_called()
-
-
-def test_character_shield(character_facade, dummy_player):
-    char, _, _, combat = character_facade
-    char.shield(dummy_player.SHIELD)
+    char.handle_action(dummy_player.SHIELD)
     combat.shield.assert_called()
 
 
@@ -301,3 +351,11 @@ def test_character_position_property(character_facade):
     phys.x = 10
     phys.y = 20
     assert char.position == (10, 20)
+
+
+def test_character_hurtbox_and_hitbox(character_facade):
+    char, _, _, combat = character_facade
+    combat.current_hurtbox = "hurtbox"
+    combat.current_hitbox = "hitbox"
+    assert char.hurtbox == "hurtbox"
+    assert char.hitbox == "hitbox"

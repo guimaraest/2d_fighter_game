@@ -4,13 +4,9 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="1efa8830-271d-43fb-a2f6-93eb95912057" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/.idea/Mortal Kombat.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/Mortal Kombat.iml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/shelf/Uncommitted_changes_before_Checkout_at_2025-07-21_06_53_[Changes]/shelved.patch" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/shelf/Uncommitted_changes_before_Checkout_at_2025-07-21_06_53__Changes_.xml" beforeDir="false" />
+    <list default="true" id="1efa8830-271d-43fb-a2f6-93eb95912057" name="Changes" comment="centralized action handling in Character and implemented new Combat class separate from Animation, added hurtbox and hitbox properties to Character">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/character.py" beforeDir="false" afterPath="$PROJECT_DIR$/character.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/main.py" beforeDir="false" afterPath="$PROJECT_DIR$/main.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/test_character.py" beforeDir="false" afterPath="$PROJECT_DIR$/test_character.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -231,7 +227,15 @@
       <option name="project" value="LOCAL" />
       <updated>1753334230261</updated>
     </task>
-    <option name="localTasksCounter" value="18" />
+    <task id="LOCAL-00018" summary="centralized action handling in Character and implemented new Combat class separate from Animation, added hurtbox and hitbox properties to Character">
+      <option name="closed" value="true" />
+      <created>1754126376689</created>
+      <option name="number" value="00018" />
+      <option name="presentableId" value="LOCAL-00018" />
+      <option name="project" value="LOCAL" />
+      <updated>1754126376689</updated>
+    </task>
+    <option name="localTasksCounter" value="19" />
     <servers />
   </component>
   <component name="Vcs.Log.Tabs.Properties">
@@ -275,6 +279,7 @@
     <MESSAGE value="i just wanna checkout man" />
     <MESSAGE value="tests created by copilot" />
     <MESSAGE value="pycharm internal" />
-    <option name="LAST_COMMIT_MESSAGE" value="pycharm internal" />
+    <MESSAGE value="centralized action handling in Character and implemented new Combat class separate from Animation, added hurtbox and hitbox properties to Character" />
+    <option name="LAST_COMMIT_MESSAGE" value="centralized action handling in Character and implemented new Combat class separate from Animation, added hurtbox and hitbox properties to Character" />
   </component>
 </project>
