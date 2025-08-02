@@ -50,13 +50,11 @@ class CharacterPhysics(AbstractCharacterSubsystem):
             self._velocity[1] = 0
             self._on_ground = True
 
-
     def apply_velocity(self, velocity_delta: np.ndarray):
         self._velocity += velocity_delta
 
     def move_x(self, dx):
         self._velocity[0] = dx
-
 
 
 class CharacterState(AbstractCharacterSubsystem):
@@ -178,9 +176,13 @@ class CharacterAnimation(AbstractCharacterSubsystem):
             self.current_frame = self.frames[self.side][self.current_frame_index]
             self.current_mask = self.masks[self.side][self.current_frame_index]
 
-class CharacterCombat(AbstractCharacterSubsystem):
-    def __init__(self, animation_manager, combo_timeout=0.5):
+
+class CharacterCombatDeprecated(AbstractCharacterSubsystem):
+    def __init__(self, animation_manager, hurtboxes, x, y, combo_timeout=0.5):
         self.animation_manager = animation_manager
+        self.hurtboxes = hurtboxes
+        self.x = x
+        self.y = y
         self._combo_timeout = combo_timeout
 
         self._last_attack_time = 0
@@ -220,49 +222,137 @@ class CharacterCombat(AbstractCharacterSubsystem):
     def shield(self):
         self.animation_manager.start_animation('idle')
 
+class CharacterCombat(AbstractCharacterSubsystem):
+    def __init__(self, hurtboxes, combo_timeout=0.5):
+        """
+        hurtboxes: dict with keys like 'left', 'right' and values as pg.Mask representing character hurtbox
+        combo_timeout: max time between attacks to continue combos
+        """
+        self.hurtboxes = hurtboxes  # hurtbox masks per facing direction
+        self.combo_timeout = combo_timeout
+
+        self.last_attack_time = 0
+        self.combo_index_main = 0
+        self.combo_index_secondary = 0
+
+        # Define attack sequences by name (attack masks provided externally)
+        self.combo_sequences_main = ['punch', 'double_punch']
+        self.combo_sequences_secondary = ['kick', 'double_kick']
+
+        self.current_hurtbox = None
+        self.current_hitbox = None
+        self.facing = 'right'
+
+    def update(self, dt):
+        self.last_attack_time += dt
+
+    def update_hurtbox(self, facing):
+        # Update current hurtbox mask from stored hurtboxes based on facing
+        self.facing = facing
+        self.current_hurtbox = self.hurtboxes.get(facing)
+
+    def _compute_hitbox(self, attack_mask):
+        if self.current_hurtbox is None:
+            return attack_mask.copy()
+
+        hitbox = attack_mask.copy()
+        rect = self.current_hurtbox.clip(pg.Rect(0, 0, attack_mask.get_size()[0], attack_mask.get_size()[1]))
+
+        for x in range(rect.left, rect.right):
+            for y in range(rect.top, rect.bottom):
+                hitbox.set_at((x, y), 0)
+
+        return hitbox
+
+    def attack_main(self, attack_mask):
+        if self.last_attack_time > self.combo_timeout:
+            self.combo_index_main = 0
+        # Get attack name for combo (could be used for logging or logic)
+        attack_name = self.combo_sequences_main[self.combo_index_main]
+
+        self.current_hitbox = self._compute_hitbox(attack_mask)
+
+        self.combo_index_main = (self.combo_index_main + 1) % len(self.combo_sequences_main)
+        self.last_attack_time = 0
+
+        return attack_name, self.current_hitbox
+
+    def attack_secondary(self, attack_mask):
+        if self.last_attack_time > self.combo_timeout:
+            self.combo_index_secondary = 0
+
+        attack_name = self.combo_sequences_secondary[self.combo_index_secondary]
+
+        self.current_hitbox = self._compute_hitbox(attack_mask)
+
+        self.combo_index_secondary = (self.combo_index_secondary + 1) % len(self.combo_sequences_secondary)
+        self.last_attack_time = 0
+
+        return attack_name, self.current_hitbox
+
+    def shield(self):
+        self.current_hitbox = None
+
 class Character:
-    def __init__(self, player, x, y, facing='right', animation_cls=CharacterAnimation, physics_cls=CharacterPhysics, combat_cls=CharacterCombat):
+    def __init__(self, player, x, y, facing='right', animation_cls=CharacterAnimation, physics_cls=CharacterPhysics,
+                 combat_cls=CharacterCombat):
         """
         Facade for subsystems
         """
         self.player = player
         self._animation = animation_cls(SPRITESHEET, METADATA, side=facing)
         self._physics = physics_cls(rect=self.sprite.get_rect(), x=x, y=y)
-        self._combat = combat_cls(self._animation)
+        self._combat = combat_cls(hurtboxes={'left': self._animation.masks['left'][0].get_bounding_rects()[0],
+                                             'right': self._animation.masks['right'][0].get_bounding_rects()[0]})
 
     def update(self, dt):
         self._animation.update(dt)
         self._physics.update(dt)
+        self._combat.update(dt)
 
     def collide_ground(self, ground_rect):
         self._physics.resolve_environment_collisions(ground_rect)
 
     def handle_held_actions(self, held_actions):
+        # Animation only, no combat logic here
         if self.player.MOVE_RIGHT in held_actions:
             self._animation.start_animation('walk_forward')
             self._physics.move_x(WALK_SPEED)
         elif self.player.MOVE_LEFT in held_actions:
             self._animation.start_animation('walk_forward')
             self._physics.move_x(-WALK_SPEED)
+        else:
+            self._physics.move_x(0)
 
-    def jump(self, action):
-        self._physics.jump(JUMP_STRENGTH)
-        self._animation.start_animation('jump')
+    def handle_action(self, action):
+        """
+        allows for use of subsystem attribute as args to other subsystems withouth coupled dependencies and for
+        detection of keybind combos locally
+        """
+        if action == self.player.JUMP:
+            self._physics.jump(JUMP_STRENGTH)
+            self._animation.start_animation('jump')
 
-    def face_right(self, action):
-        self._animation.face('right')
+        elif action == self.player.FACE_RIGHT:
+            self._animation.face('right')
+            self._combat.update_hurtbox('right')
 
-    def face_left(self, action):
-        self._animation.face('left')
+        elif action == self.player.FACE_LEFT:
+            self._animation.face('left')
+            self._combat.update_hurtbox('left')
 
-    def attack1(self, action):
-        self._combat.attack1()
+        elif action == self.player.ATTACK_MAIN:
+            attack_mask = self._animation.current_mask
+            attack_name, hitbox = self._combat.attack_main(attack_mask)
+            self._animation.start_animation(attack_name)
 
-    def attack2(self, action):
-        self._combat.attack2()
+        elif action == self.player.ATTACK_SECONDARY:
+            attack_mask = self._animation.current_mask
+            attack_name, hitbox = self._combat.attack_secondary(attack_mask)
+            self._animation.start_animation(attack_name)
 
-    def shield(self, action):
-        self._combat.shield()
+        elif action == self.player.SHIELD:
+            self._combat.shield()
 
     @property
     def sprite(self):
@@ -276,10 +366,10 @@ class Character:
     def position(self):
         return (self._physics.x, self._physics.y)
 
+    @property
+    def hurtbox(self):
+        return self._combat.current_hurtbox
 
-
-
-
-
-
-
+    @property
+    def hitbox(self):
+        return self._combat.current_hitbox

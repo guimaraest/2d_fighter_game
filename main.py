@@ -117,12 +117,12 @@ class GameFightScene(Scene):
         self.characters.append(Character(player=PLAYER2, x=self.screen.width-300, y=200, facing='left'))
 
         for character, player in zip(self.characters, [ACTION.PLAYER1, ACTION.PLAYER2]):
-            self.state.event_manager.subscribe(player.JUMP, character.jump)
-            self.state.event_manager.subscribe(player.FACE_RIGHT, character.face_right)
-            self.state.event_manager.subscribe(player.FACE_LEFT, character.face_left)
-            self.state.event_manager.subscribe(player.ATTACK_MAIN, character.attack1)
-            self.state.event_manager.subscribe(player.ATTACK_SECONDARY, character.attack2)
-            self.state.event_manager.subscribe(player.SHIELD, character.shield)
+            self.state.event_manager.subscribe(player.JUMP, character.handle_action)
+            self.state.event_manager.subscribe(player.FACE_RIGHT, character.handle_action)
+            self.state.event_manager.subscribe(player.FACE_LEFT, character.handle_action)
+            self.state.event_manager.subscribe(player.ATTACK_MAIN, character.handle_action)
+            self.state.event_manager.subscribe(player.ATTACK_SECONDARY, character.handle_action)
+            self.state.event_manager.subscribe(player.SHIELD, character.handle_action)
 
 
     def handle_event(self, event):
