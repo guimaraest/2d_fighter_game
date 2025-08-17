@@ -313,6 +313,30 @@ class Character:
         self._combat = combat_cls(hurtboxes={'left': self._animation.masks['left'][0].get_bounding_rects()[0],
                                              'right': self._animation.masks['right'][0].get_bounding_rects()[0]})
 
+    @property
+    def pivot(self):
+        return self._animation.pivot
+
+    @property
+    def sprite(self):
+        return self._animation.current_frame
+
+    @property
+    def mask(self):
+        return self._animation.current_mask
+
+    @property
+    def position(self):
+        return (self._physics.x, self._physics.y)
+
+    @property
+    def hurtbox(self):
+        return self._combat.current_hurtbox
+
+    @property
+    def hitbox(self):
+        return self._combat.current_hitbox
+
     def update(self, dt):
         self._animation.update(dt)
         self._physics.update(dt)
@@ -362,26 +386,4 @@ class Character:
         elif action == self.player.SHIELD:
             self._combat.shield()
 
-    @property
-    def pivot(self):
-        return self._animation.pivot
 
-    @property
-    def sprite(self):
-        return self._animation.current_frame
-
-    @property
-    def mask(self):
-        return self._animation.current_mask
-
-    @property
-    def position(self):
-        return (self._physics.x, self._physics.y)
-
-    @property
-    def hurtbox(self):
-        return self._combat.current_hurtbox
-
-    @property
-    def hitbox(self):
-        return self._combat.current_hitbox
