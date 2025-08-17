@@ -110,7 +110,8 @@ def animation_files(tmp_path):
             "double_punch": {"frames": [0], "loop": False},
             "kick": {"frames": [0], "loop": False},
             "double_kick": {"frames": [0], "loop": False},
-        }
+        },
+        "global_pivot": {"use_global": True, "x": 1, "y": 1}
     }
     import json
     with open(meta_path, "w") as f:

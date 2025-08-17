@@ -4,11 +4,9 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="1efa8830-271d-43fb-a2f6-93eb95912057" name="Changes" comment="">
+    <list default="true" id="1efa8830-271d-43fb-a2f6-93eb95912057" name="Changes" comment="feat(render): visual debug data">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/config.py" beforeDir="false" afterPath="$PROJECT_DIR$/config.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/dynamic_files/keymap.json" beforeDir="false" afterPath="$PROJECT_DIR$/dynamic_files/keymap.json" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/render.py" beforeDir="false" afterPath="$PROJECT_DIR$/render.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/test_character.py" beforeDir="false" afterPath="$PROJECT_DIR$/test_character.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -277,7 +275,15 @@
       <option name="project" value="LOCAL" />
       <updated>1755404989106</updated>
     </task>
-    <option name="localTasksCounter" value="24" />
+    <task id="LOCAL-00024" summary="feat(render): visual debug data">
+      <option name="closed" value="true" />
+      <created>1755408623541</created>
+      <option name="number" value="00024" />
+      <option name="presentableId" value="LOCAL-00024" />
+      <option name="project" value="LOCAL" />
+      <updated>1755408623541</updated>
+    </task>
+    <option name="localTasksCounter" value="25" />
     <servers />
   </component>
   <component name="Vcs.Log.Tabs.Properties">
@@ -327,6 +333,7 @@
     <MESSAGE value="refactor(rendering): migrated rendering to separate file" />
     <MESSAGE value="refactor(character): exposes pivot data" />
     <MESSAGE value="style(character): changed order of methods and properties" />
-    <option name="LAST_COMMIT_MESSAGE" value="style(character): changed order of methods and properties" />
+    <MESSAGE value="feat(render): visual debug data" />
+    <option name="LAST_COMMIT_MESSAGE" value="feat(render): visual debug data" />
   </component>
 </project>
