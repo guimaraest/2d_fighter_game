@@ -93,7 +93,7 @@ class CharacterAnimation(AbstractCharacterSubsystem):
         self.fps = fps
 
         self.sprite_sheet = pg.image.load(sprite_sheet_path).convert_alpha()
-        self.sprite_metadata, self.animation_metadata = self._load_metadata(sprite_metadata_path)
+        self.sprite_metadata, self.animation_metadata, self.global_pivot = self._load_metadata(sprite_metadata_path)
         self.frame_rects = self._get_frame_rects()
 
         self.current_frame_index = 0
@@ -120,14 +120,22 @@ class CharacterAnimation(AbstractCharacterSubsystem):
         self.current_frame = self.frames[self.side][0]
         self.current_mask = self.masks[self.side][0]
 
+    @property
+    def pivot(self):
+        if self.global_pivot['use_global']:
+            return (self.global_pivot['x'], self.global_pivot['y'])
+        else:
+            raise NotImplementedError("per frame pivot isnt implemented, metadata error")
+
     def _load_metadata(self, metadata_path):
         with open(metadata_path, 'r', encoding='utf-8') as f:
             data = json.load(f)
 
         sorted_frame_keys = sorted(data['frames'].keys(), key=lambda name: int(''.join(filter(str.isdigit, name))))
         animation_frame_keys = data['animations']
+        global_pivot = data['global_pivot']
 
-        return [data['frames'][name]['frame'] for name in sorted_frame_keys], animation_frame_keys
+        return [data['frames'][name]['frame'] for name in sorted_frame_keys], animation_frame_keys, global_pivot
 
     def _get_frame_rects(self):
         return [pg.Rect(f['x'], f['y'], f['w'], f['h']) for f in self.sprite_metadata]
@@ -353,6 +361,10 @@ class Character:
 
         elif action == self.player.SHIELD:
             self._combat.shield()
+
+    @property
+    def pivot(self):
+        return self._animation.pivot
 
     @property
     def sprite(self):
