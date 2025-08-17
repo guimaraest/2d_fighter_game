@@ -4,6 +4,7 @@ import json
 from config import *
 from character import Character
 from state import GameState
+from render import RenderEngine, Camera
 
 
 class Scene:
@@ -61,13 +62,15 @@ class GameFightScene(Scene):
         super().__init__()
 
         self.state = GameState()
-        self.screen = self.state.screen
+        self.camera = Camera()
+        self.render = RenderEngine(self.state.screen, self.camera)
+
+        self.ground_rect = pg.Rect(0, SCREEN_HEIGHT - 100, SCREEN_WIDTH, 100)
+
         self.characters = []
 
-        self.ground_rect = pg.Rect(0, self.screen.height - 100, self.screen.width, 100)
-
         self.characters.append(Character(player=PLAYER1, x=100, y=200, facing='right'))
-        self.characters.append(Character(player=PLAYER2, x=self.screen.width-300, y=200, facing='left'))
+        self.characters.append(Character(player=PLAYER2, x=SCREEN_WIDTH-300, y=200, facing='left'))
 
         for character, player in zip(self.characters, [ACTION.PLAYER1, ACTION.PLAYER2]):
             self.state.event_manager.subscribe(player.JUMP, character.handle_action)
@@ -93,11 +96,7 @@ class GameFightScene(Scene):
                 character.handle_held_actions(actions)
 
     def draw(self, screen):
-        screen.fill(SKY_COLOR)
-        pg.draw.rect(screen, GROUND_COLOR, self.ground_rect)
-
-        for character in self.characters:
-            screen.blit(source=character.sprite, dest=character.position)
+        self.render.draw_scene(self.characters, self.ground_rect)
 
 if __name__ == '__main__':
     pg.init()

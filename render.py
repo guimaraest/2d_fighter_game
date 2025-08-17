@@ -5,8 +5,8 @@ import pygame as pg
 from config import *
 
 class Camera:
-    def __init__(self, width, height):
-        self._vw, self._vh = width, height
+    def __init__(self, vw=SCREEN_WIDTH, vh=SCREEN_HEIGHT):
+        self._vw, self._vh = vw, vh
         self._world_pos = pg.Vector2(0, 0)
 
     def set_position(self, x, y):
@@ -25,7 +25,7 @@ class Camera:
     def viewport_size(self):
         return (self._vw, self._vh)
 
-class Renderer:
+class RenderEngine:
     def __init__(self, screen, camera):
         self.screen = screen
         self.camera = camera
@@ -37,7 +37,7 @@ class Renderer:
     def draw_character(self, character):
         # Character exposes world position + sprite
         sprite = character.sprite
-        rect = sprite.get_rect(center=character.position)  # position is now center
+        rect = sprite.get_rect(topleft=character.position)  # position is now center
         screen_rect = self.camera.rect_world_to_screen(rect)
         self.screen.blit(sprite, screen_rect)
 
