@@ -13,6 +13,11 @@ GROUND_COLOR = (80, 150, 80)
 SKY_COLOR = (135, 206, 235)
 WHITE = (255, 255, 255)
 
+DEBUG_RED_COLOR = (255, 0, 0)
+DEBUG_GREEN_COLOR = (0, 255, 0)
+DEBUG_BLUE_COLOR = (0, 0, 255)
+DEBUG_WHITE_COLOR = (255, 255, 255)
+
 SPRITESHEET = 'assets/base_character_spritesheet.png'
 METADATA = 'assets/base_character_metadata.json'
 FPS = 12
@@ -25,6 +30,7 @@ WALK_SPEED = 120
 
 class ACTION(Enum):
     EMPTY = auto()
+    TOGGLE_DEBUG = auto()
 
 class PLAYER1(Enum):
     JUMP = auto()

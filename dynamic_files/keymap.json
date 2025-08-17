@@ -1,5 +1,6 @@
 {
   "key_map": {
+    "TOGGLE_DEBUG": "K_F3",
     "PLAYER1.JUMP": "K_w",
     "PLAYER1.FACE_RIGHT": "K_d",
     "PLAYER1.FACE_LEFT": "K_a",

@@ -3,6 +3,7 @@ decouples camera logic and pivot offset from main
 """
 import pygame as pg
 from config import *
+from state import GameState
 
 class Camera:
     def __init__(self, vw=SCREEN_WIDTH, vh=SCREEN_HEIGHT):
@@ -27,23 +28,46 @@ class Camera:
 
 class RenderEngine:
     def __init__(self, screen, camera):
-        self.screen = screen
-        self.camera = camera
+        self._screen = screen
+        self._camera = camera
+        self._debug_mode = False
+        GameState().event_manager.subscribe(ACTION.TOGGLE_DEBUG, self.toggle_debug)
 
-    def draw_ground(self, ground_rect, color=GROUND_COLOR):
-        screen_rect = self.camera.rect_world_to_screen(ground_rect)
-        pg.draw.rect(self.screen, color, screen_rect)
+    def toggle_debug(self, action):
+        self._debug_mode = not self._debug_mode
 
-    def draw_character(self, character):
+    def _draw_ground(self, ground_rect, color=GROUND_COLOR):
+        screen_rect = self._camera.rect_world_to_screen(ground_rect)
+        pg.draw.rect(self._screen, color, screen_rect)
+
+    def _draw_character(self, character):
         # Character exposes world position + sprite
         sprite = character.sprite
         rect = sprite.get_rect(topleft=character.position)  # position is now center
-        screen_rect = self.camera.rect_world_to_screen(rect)
-        self.screen.blit(sprite, screen_rect)
+        screen_rect = self._camera.rect_world_to_screen(rect)
+        self._screen.blit(sprite, screen_rect)
 
+    def _draw_debug_info(self, characters, ground_rect):
+        """Draws all debug information."""
+        # Draw ground bounding box
+        ground_screen_rect = self._camera.rect_world_to_screen(ground_rect)
+        pg.draw.rect(self._screen, DEBUG_GREEN_COLOR, ground_screen_rect, 1)  # Red outline
+
+        # Draw character bounding boxes and pivot points
+        for char in characters:
+            rect = char.sprite.get_rect(topleft=char.position)
+            screen_rect = self._camera.rect_world_to_screen(rect)
+            pg.draw.rect(self._screen, DEBUG_RED_COLOR, screen_rect, 1)  # Green outline
+
+            screen_pos = self._camera.world_to_screen(char.position)
+            pg.draw.circle(self._screen, DEBUG_BLUE_COLOR, screen_pos, 5)  # Blue circle at pivot
+            
     def draw_scene(self, characters, ground_rect):
-        self.screen.fill(SKY_COLOR)
-        self.draw_ground(ground_rect)
+        self._screen.fill(SKY_COLOR)
+        self._draw_ground(ground_rect)
 
         for char in characters:
-            self.draw_character(char)
+            self._draw_character(char)
+
+        if self._debug_mode:
+            self._draw_debug_info(characters, ground_rect)
