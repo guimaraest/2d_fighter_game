@@ -54,53 +54,6 @@ class StartingMenuScene(Scene):
         screen.fill(pg.Color('#060607'))
         self.ui_manager.draw_ui(screen)
 
-
-class Camera:
-    """Singleton"""
-    _instance = None
-
-    def __new__(cls, *args, **kwargs):
-        """Singleton logic"""
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-            cls._instance._initialized = False
-        return cls._instance
-
-    def __init__(self, vw=None, vh=None):
-        if not self._initialized:
-            self.vw = vw
-            self.vh = vh
-
-            # camera position in world coordinates (top-left corner of the viewport)
-            self.x = 0
-            self.y = 0
-            # Singleton logic
-            self._initialized = True
-
-    def move(self, dx, dy):
-        """move camera by dx, dy in world space."""
-        self.x += dx
-        self.y += dy
-
-    def set_position(self, x, y):
-        """set camera position in world space."""
-        self.x = x
-        self.y = y
-
-    def apply(self, target_rect):
-        """
-        :arg world rect
-        :returns screen rect
-        """
-        return target_rect.move(-self.x, -self.y)
-
-    def world_to_screen(self, pos):
-        """
-        :arg world coords
-        :returns screen coords
-        """
-        return (pos[0] - self.x, pos[1] - self.y)
-
 class GameFightScene(Scene):
     """container for gameplay logic"""
 
