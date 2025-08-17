@@ -851,6 +851,7 @@
     "double_kick":  { "frames": [14,15,16,17,18,18,19,20,21],  "fps": 12, "loop": false },
     "jump":  { "frames": [26,26,26,26,26,26,26,26,26],  "fps": 12, "loop": false }
   },
+  "global_pivot": {"use_global": true, "x": 20, "y":  50},
   "meta": {
     "app": "https://github.com/piskelapp/piskel/",
     "version": "1.0",
