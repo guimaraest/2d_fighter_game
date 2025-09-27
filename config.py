@@ -2,6 +2,7 @@ import pygame as pg
 import pygame_gui
 import numpy as np
 from enum import Enum, auto
+from helper import hex, hsl
 
 SCREEN_WIDTH = 800
 SCREEN_HEIGHT = 600
@@ -51,12 +52,12 @@ ACTION.PLAYER1 = PLAYER1
 ACTION.PLAYER2 = PLAYER2
 
 class DEBUG:
-    POS_COLOR = (30, 144, 255)  # Dodger Blue
-    BLIT_POS_COLOR = (255, 140, 0)  # Dark Orange
-    HURTBOX_COLOR = (50, 205, 50)  # Lime Green
-    HITBOX_COLOR = (220, 20, 60)  # Crimson
-    RENDER_RECT_COLOR = (238, 130, 238)  # Violet
-    TEXT_COLOR = (20, 20, 20)  # Off-black
+    POS_COLOR = (0, 0, 255)
+    BLIT_POS_COLOR = hex('7B9E87')
+    HURTBOX_COLOR = hex('D2D0BA')
+    HITBOX_COLOR = (220, 20, 60)
+    RENDER_RECT_COLOR = hex('C9C9C9')
+    TEXT_COLOR = (20, 20, 20)
 
 
 

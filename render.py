@@ -54,7 +54,7 @@ class RenderEngine:
             screen_blit_pos = self._camera.world_to_screen(char.blit_position)
             rect = char.sprite.get_rect(topleft=screen_blit_pos)
             screen_rect = self._camera.rect_world_to_screen(rect)
-            pg.draw.rect(self._screen, DEBUG.RENDER_RECT_COLOR, screen_rect, 1)
+            pg.draw.rect(self._screen, DEBUG.RENDER_RECT_COLOR, screen_rect, 2)
 
             screen_pos = self._camera.world_to_screen(char.position)
             pg.draw.circle(self._screen, DEBUG.POS_COLOR, screen_pos, 3)
