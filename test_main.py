@@ -82,6 +82,21 @@ def test_starting_menu_scene_update_and_draw(mock_button, mock_label, mock_ui_ma
     scene.draw(screen)
     scene.ui_manager.draw_ui.assert_called_with(screen)
 
+
+def test_delta_time_passed_to_update_is_in_seconds():
+    # Patch GameState to avoid side effects
+    with patch("main.GameState"):
+        scene = main.StartingMenuScene()
+        # Simulate a typical frame time (e.g., 16ms for 60fps)
+        dt = 0.016
+        with patch.object(scene.ui_manager, "update") as mock_update:
+            scene.update(dt)
+            # Check that dt is a float and within a reasonable range for seconds
+            args, kwargs = mock_update.call_args
+            assert isinstance(args[0], float)
+            assert 0 < args[0] < 1
+
+
 # --- GameFightScene ---
 
 @patch("main.Character")

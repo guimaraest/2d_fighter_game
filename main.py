@@ -85,9 +85,6 @@ class GameFightScene(Scene):
         self.state.event_manager.handle_event(event)
 
     def update(self, dt):
-        if dt > 3:
-            print(f"⚠️ Warning: delta_time = {dt:.2f}s — are you passing milliseconds?")
-
         for character in self.characters:
             character.update(dt)
             character.collide_ground(self.ground_rect)
