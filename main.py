@@ -65,12 +65,18 @@ class GameFightScene(Scene):
         self.camera = Camera()
         self.render = RenderEngine(self.state.screen, self.camera)
 
+        self.scene_objects = []
+
         self.ground_rect = pg.Rect(0, SCREEN_HEIGHT - 100, SCREEN_WIDTH, 100)
+        self.scene_objects.append({"type": "solid", "object": self.ground_rect, "z": 0})
 
         self.characters = []
 
         self.characters.append(Character(player=PLAYER1, x=100, y=200, facing='right'))
         self.characters.append(Character(player=PLAYER2, x=SCREEN_WIDTH-300, y=200, facing='left'))
+
+        for character in self.characters:
+            self.scene_objects.append({"type": "player", "object": character, "z_index": 0})
 
         for character, player in zip(self.characters, [ACTION.PLAYER1, ACTION.PLAYER2]):
             self.state.event_manager.subscribe(player.JUMP, character.handle_action)
@@ -93,7 +99,7 @@ class GameFightScene(Scene):
                 character.handle_held_actions(actions)
 
     def draw(self, screen):
-        self.render.draw_scene(self.characters, self.ground_rect)
+        self.render.draw_scene(self.scene_objects)
 
 if __name__ == '__main__':
     pg.init()

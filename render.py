@@ -33,6 +33,16 @@ class RenderEngine:
         self._debug_mode = False
         GameState().event_manager.subscribe(ACTION.TOGGLE_DEBUG, self.toggle_debug)
 
+        self._handlers = {
+            "player": self._draw_character,
+            "enemy": self._not_implemented,
+            "item": self._not_implemented,
+            "effect": self._not_implemented,
+            "solid": self._draw_ground,
+            "bg": self._not_implemented,
+            "debug": self._not_implemented
+        }
+
     def toggle_debug(self, action):
         self._debug_mode = not self._debug_mode
 
@@ -47,26 +57,50 @@ class RenderEngine:
         screen_rect = self._camera.rect_world_to_screen(rect)
         self._screen.blit(sprite, screen_rect)
 
-    def _draw_debug_info(self, characters, ground_rect):
-        """Draws all debug information."""
+    def _draw_debug_info(self, scene_objects):
+        """Draws debug information for all objects in the scene."""
 
-        for char in characters:
-            screen_blit_pos = self._camera.world_to_screen(char.blit_position)
-            rect = char.sprite.get_rect(topleft=screen_blit_pos)
-            screen_rect = self._camera.rect_world_to_screen(rect)
-            pg.draw.rect(self._screen, DEBUG.RENDER_RECT_COLOR, screen_rect, 2)
+        for obj_dict in scene_objects:
+            obj_type = obj_dict["type"]
+            obj = obj_dict["object"]
 
-            screen_pos = self._camera.world_to_screen(char.position)
-            pg.draw.circle(self._screen, DEBUG.POS_COLOR, screen_pos, 3)
+            if obj_type in ["player"]:
+                # Draw sprite rect and key positions
+                screen_blit_pos = self._camera.world_to_screen(obj.blit_position)
+                rect = obj.sprite.get_rect(topleft=screen_blit_pos)
+                screen_rect = self._camera.rect_world_to_screen(rect)
+                pg.draw.rect(self._screen, DEBUG.RENDER_RECT_COLOR, screen_rect, 2)
 
-            pg.draw.circle(self._screen, DEBUG.BLIT_POS_COLOR, screen_blit_pos, 3)
-            
-    def draw_scene(self, characters, ground_rect):
+                screen_pos = self._camera.world_to_screen(obj.position)
+                pg.draw.circle(self._screen, DEBUG.POS_COLOR, screen_pos, 3)
+                pg.draw.circle(self._screen, DEBUG.BLIT_POS_COLOR, screen_blit_pos, 3)
+
+            elif obj_type == "solid":
+                screen_rect = self._camera.rect_world_to_screen(obj)
+                pg.draw.rect(self._screen, DEBUG.RENDER_RECT_COLOR, screen_rect, 1)
+
+            elif obj_type in ["item", "effect", "enemy"]:
+                raise NotImplementedError
+
+            elif obj_type == "bg":
+                raise NotImplementedError
+
+    def _not_implemented(self, *args, **kwargs):
+        raise NotImplementedError
+
+    def draw_scene(self, scene_objects):
         self._screen.fill(SKY_COLOR)
-        self._draw_ground(ground_rect)
+        sorted_objects = sorted(scene_objects, key=lambda o: o.get("z_index", 0))
 
-        for char in characters:
-            self._draw_character(char)
+        for obj_dict in sorted_objects:
+            obj_type = obj_dict["type"]
+            obj = obj_dict["object"]
+
+            handler = self._handlers.get(obj_type)
+            if handler:
+                handler(obj)
+            else:
+                print(f"[RenderEngine] No handler for type '{obj_type}'")
 
         if self._debug_mode:
-            self._draw_debug_info(characters, ground_rect)
+            self._draw_debug_info(sorted_objects)
