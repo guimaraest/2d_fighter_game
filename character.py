@@ -57,37 +57,6 @@ class CharacterPhysics(AbstractCharacterSubsystem):
         self._velocity[0] = dx
 
 
-class CharacterState(AbstractCharacterSubsystem):
-    def __init__(self, animation_manager):
-        self.animation_manager = animation_manager
-
-    def update(self, dt):
-        pass  # Update logic if needed, e.g., animation timing
-
-    def handle_event(self, event):
-        key_to_animation = {
-            pg.K_RIGHT: "walk_forward",
-            pg.K_LEFT: "walk_backwards",
-            pg.K_a: "punch",
-            pg.K_s: "double_punch",
-            pg.K_k: "kick",
-            pg.K_l: "double_kick",
-            pg.K_SPACE: "jump"
-        }
-
-        if event.type == pg.KEYDOWN:
-            # Flip character direction based on input
-            if event.key == pg.K_RIGHT:
-                self.animation_manager.face('right')
-            elif event.key == pg.K_LEFT:
-                self.animation_manager.face('left')
-
-            # Trigger the corresponding animation
-            animation = key_to_animation.get(event.key)
-            if animation:
-                self.animation_manager.start_animation(animation)
-
-
 class CharacterAnimation(AbstractCharacterSubsystem):
     def __init__(self, sprite_sheet_path, sprite_metadata_path, fps=FPS, scale=SCALE, side='right'):
         self.fps = fps
@@ -186,51 +155,6 @@ class CharacterAnimation(AbstractCharacterSubsystem):
             self.current_mask = self.masks[self.side][self.current_frame_index]
 
 
-class CharacterCombatDeprecated(AbstractCharacterSubsystem):
-    def __init__(self, animation_manager, hurtboxes, x, y, combo_timeout=0.5):
-        self.animation_manager = animation_manager
-        self.hurtboxes = hurtboxes
-        self.x = x
-        self.y = y
-        self._combo_timeout = combo_timeout
-
-        self._last_attack_time = 0
-        self._attack1_combo_index = 0
-        self._attack2_combo_index = 0
-
-        self._combo_sequences = {
-            'attack1': ['punch', 'double_punch'],
-            'attack2': ['kick', 'double_kick']
-        }
-
-    def update(self, dt):
-        self._last_attack_time += dt
-
-    def attack1(self):
-        if self._last_attack_time > self._combo_timeout:
-            self._attack1_combo_index = 0
-
-        combo = self._combo_sequences['attack1']
-        anim = combo[self._attack1_combo_index]
-        self.animation_manager.start_animation(anim)
-
-        self._attack1_combo_index = (self._attack1_combo_index + 1) % len(combo)
-        self._last_attack_time = 0
-
-    def attack2(self):
-        if self._last_attack_time > self._combo_timeout:
-            self._attack2_combo_index = 0
-
-        combo = self._combo_sequences['attack2']
-        anim = combo[self._attack2_combo_index]
-        self.animation_manager.start_animation(anim)
-
-        self._attack2_combo_index = (self._attack2_combo_index + 1) % len(combo)
-        self._last_attack_time = 0
-
-    def shield(self):
-        self.animation_manager.start_animation('idle')
-
 class CharacterCombat(AbstractCharacterSubsystem):
     def __init__(self, hurtboxes, combo_timeout=0.5):
         """
@@ -301,6 +225,7 @@ class CharacterCombat(AbstractCharacterSubsystem):
 
     def shield(self):
         self.current_hitbox = None
+
 
 class Character:
     def __init__(self, player, x, y, facing='right', animation_cls=CharacterAnimation, physics_cls=CharacterPhysics,
@@ -394,5 +319,3 @@ class Character:
 
         elif action == self.player.SHIELD:
             self._combat.shield()
-
-
