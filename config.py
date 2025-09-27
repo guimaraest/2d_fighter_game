@@ -13,11 +13,6 @@ GROUND_COLOR = (80, 150, 80)
 SKY_COLOR = (135, 206, 235)
 WHITE = (255, 255, 255)
 
-DEBUG_RED_COLOR = (255, 0, 0)
-DEBUG_GREEN_COLOR = (0, 255, 0)
-DEBUG_BLUE_COLOR = (0, 0, 255)
-DEBUG_WHITE_COLOR = (255, 255, 255)
-
 SPRITESHEET = 'assets/base_character_spritesheet.png'
 METADATA = 'assets/base_character_metadata.json'
 FPS = 12
@@ -55,7 +50,13 @@ class PLAYER2(Enum):
 ACTION.PLAYER1 = PLAYER1
 ACTION.PLAYER2 = PLAYER2
 
-
+class DEBUG:
+    POS_COLOR = (30, 144, 255)  # Dodger Blue
+    BLIT_POS_COLOR = (255, 140, 0)  # Dark Orange
+    HURTBOX_COLOR = (50, 205, 50)  # Lime Green
+    HITBOX_COLOR = (220, 20, 60)  # Crimson
+    RENDER_RECT_COLOR = (238, 130, 238)  # Violet
+    TEXT_COLOR = (20, 20, 20)  # Off-black
 
 
 

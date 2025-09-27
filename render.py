@@ -43,24 +43,23 @@ class RenderEngine:
     def _draw_character(self, character):
         # Character exposes world position + sprite
         sprite = character.sprite
-        rect = sprite.get_rect(topleft=character.position)  # position is now center
+        rect = sprite.get_rect(topleft=character.blit_position)  # position is now center
         screen_rect = self._camera.rect_world_to_screen(rect)
         self._screen.blit(sprite, screen_rect)
 
     def _draw_debug_info(self, characters, ground_rect):
         """Draws all debug information."""
-        # Draw ground bounding box
-        ground_screen_rect = self._camera.rect_world_to_screen(ground_rect)
-        pg.draw.rect(self._screen, DEBUG_GREEN_COLOR, ground_screen_rect, 1)  # Red outline
 
-        # Draw character bounding boxes and pivot points
         for char in characters:
-            rect = char.sprite.get_rect(topleft=char.position)
+            screen_blit_pos = self._camera.world_to_screen(char.blit_position)
+            rect = char.sprite.get_rect(topleft=screen_blit_pos)
             screen_rect = self._camera.rect_world_to_screen(rect)
-            pg.draw.rect(self._screen, DEBUG_RED_COLOR, screen_rect, 1)  # Green outline
+            pg.draw.rect(self._screen, DEBUG.RENDER_RECT_COLOR, screen_rect, 1)
 
             screen_pos = self._camera.world_to_screen(char.position)
-            pg.draw.circle(self._screen, DEBUG_BLUE_COLOR, screen_pos, 5)  # Blue circle at pivot
+            pg.draw.circle(self._screen, DEBUG.POS_COLOR, screen_pos, 3)
+
+            pg.draw.circle(self._screen, DEBUG.BLIT_POS_COLOR, screen_blit_pos, 3)
             
     def draw_scene(self, characters, ground_rect):
         self._screen.fill(SKY_COLOR)

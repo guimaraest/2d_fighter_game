@@ -104,6 +104,7 @@ class CharacterAnimation(AbstractCharacterSubsystem):
         self.side = side
 
         first_rect = self.frame_rects[0]
+        self.scale = scale
         self.sprite_width = first_rect.width * scale
         self.sprite_height = first_rect.height * scale
 
@@ -123,7 +124,7 @@ class CharacterAnimation(AbstractCharacterSubsystem):
     @property
     def pivot(self):
         if self.global_pivot['use_global']:
-            return (self.global_pivot['x'], self.global_pivot['y'])
+            return (self.global_pivot['x'] * self.scale, self.global_pivot['y'] * self.scale)
         else:
             raise NotImplementedError("per frame pivot isnt implemented, metadata error")
 
@@ -314,6 +315,14 @@ class Character:
                                              'right': self._animation.masks['right'][0].get_bounding_rects()[0]})
 
     @property
+    def blit_position(self):
+        """topleft pos of the sprite in world space for rendering."""
+        import numpy as np
+        pos = np.array(self.position)
+        pivot = np.array(self.pivot)
+        return tuple(pos - pivot)
+
+    @property
     def pivot(self):
         return self._animation.pivot
 
@@ -327,7 +336,7 @@ class Character:
 
     @property
     def position(self):
-        return (self._physics.x, self._physics.y)
+        return (self._physics.x + self.pivot[0], self._physics.y + self.pivot[1])
 
     @property
     def hurtbox(self):
