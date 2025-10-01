@@ -1,4 +1,4 @@
-from input import EventManager
+from event import EventManager
 
 class GameState:
     """Singleton"""

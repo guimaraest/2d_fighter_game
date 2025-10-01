@@ -2,7 +2,7 @@ import pytest
 from unittest.mock import patch, mock_open, MagicMock
 import pygame as pg
 
-from input import EventManager
+from event import EventManager
 from config import ACTION
 
 

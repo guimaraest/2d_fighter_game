@@ -2,12 +2,12 @@ from config import ACTION
 import pygame as pg
 import json
 
+
 class EventManager:
     def __init__(self):
         self.listeners = {}
         self._key_map = {}
         self._held_key_map = {}
-
 
         self.event_action_mappers = {
             pg.KEYDOWN: self._map_key_event,
@@ -54,26 +54,11 @@ class EventManager:
     def subscribe(self, action, callback):
         self.listeners.setdefault(action, []).append(callback)
 
-    def handle_event(self, event):
-        action = self._map_event_to_action(event)
-        if action and action in self.listeners:
-            for callback in self.listeners[action]:
-                callback(action)
-
-    def get_held_actions(self):
-        pressed = pg.key.get_pressed()
-        actions = set()
-        for key, action in self._held_key_map.items():
-            if pressed[key]:
-                actions.add(action)
-        return actions
-
     def unsubscribe(self, action, callback=None):
         listeners = self.listeners.get(action)
         if not listeners:
             return
         if callback is None:
-            # remove all callbacks for this action
             del self.listeners[action]
         else:
             try:
@@ -84,9 +69,35 @@ class EventManager:
                 if not listeners:
                     del self.listeners[action]
 
+    def broadcast(self, action, data=None):
+        """Send an action to all subscribers with optional extra data."""
+        if action in self.listeners:
+            for callback in self.listeners[action]:
+                callback(action, data)
+
+    def handle_event(self, event):
+        action, data = self._map_event_to_action(event)
+        if action and action in self.listeners:
+            for callback in self.listeners[action]:
+                callback(action, data)
+
+    def get_held_actions(self):
+        pressed = pg.key.get_pressed()
+        actions = set()
+        for key, action in self._held_key_map.items():
+            if pressed[key]:
+                actions.add(action)
+        return actions
+
     def _map_event_to_action(self, event):
         mapper = self.event_action_mappers.get(event.type)
-        return mapper(event) if mapper else None
+        if mapper:
+            result = mapper(event)
+            if isinstance(result, tuple):
+                return result
+            else:
+                return result, None
+        return None, None
 
     def _map_key_event(self, event):
         if event.type == pg.KEYDOWN:
@@ -105,6 +116,3 @@ class EventManager:
             # 'event_code': Action.ACTION_NAME,
         }
         return user_event_map.get(getattr(event, 'code', None))
-
-
-

@@ -43,7 +43,7 @@ class RenderEngine:
             "debug": self._not_implemented
         }
 
-    def toggle_debug(self, action):
+    def toggle_debug(self, action, data):
         self._debug_mode = not self._debug_mode
 
     def _draw_ground(self, ground_rect, color=GROUND_COLOR):

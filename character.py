@@ -280,7 +280,6 @@ class Character:
         self._physics.resolve_environment_collisions(ground_rect)
 
     def handle_held_actions(self, held_actions):
-        # Animation only, no combat logic here
         if self.player.MOVE_RIGHT in held_actions:
             self._animation.start_animation('walk_forward')
             self._physics.move_x(WALK_SPEED)
@@ -290,7 +289,7 @@ class Character:
         else:
             self._physics.move_x(0)
 
-    def handle_action(self, action):
+    def handle_action(self, action, data):
         """
         allows for use of subsystem attribute as args to other subsystems withouth coupled dependencies and for
         detection of keybind combos locally
