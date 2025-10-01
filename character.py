@@ -57,43 +57,12 @@ class CharacterPhysics(AbstractCharacterSubsystem):
         self._velocity[0] = dx
 
 
-class CharacterState(AbstractCharacterSubsystem):
-    def __init__(self, animation_manager):
-        self.animation_manager = animation_manager
-
-    def update(self, dt):
-        pass  # Update logic if needed, e.g., animation timing
-
-    def handle_event(self, event):
-        key_to_animation = {
-            pg.K_RIGHT: "walk_forward",
-            pg.K_LEFT: "walk_backwards",
-            pg.K_a: "punch",
-            pg.K_s: "double_punch",
-            pg.K_k: "kick",
-            pg.K_l: "double_kick",
-            pg.K_SPACE: "jump"
-        }
-
-        if event.type == pg.KEYDOWN:
-            # Flip character direction based on input
-            if event.key == pg.K_RIGHT:
-                self.animation_manager.face('right')
-            elif event.key == pg.K_LEFT:
-                self.animation_manager.face('left')
-
-            # Trigger the corresponding animation
-            animation = key_to_animation.get(event.key)
-            if animation:
-                self.animation_manager.start_animation(animation)
-
-
 class CharacterAnimation(AbstractCharacterSubsystem):
     def __init__(self, sprite_sheet_path, sprite_metadata_path, fps=FPS, scale=SCALE, side='right'):
         self.fps = fps
 
         self.sprite_sheet = pg.image.load(sprite_sheet_path).convert_alpha()
-        self.sprite_metadata, self.animation_metadata = self._load_metadata(sprite_metadata_path)
+        self.sprite_metadata, self.animation_metadata, self.global_pivot = self._load_metadata(sprite_metadata_path)
         self.frame_rects = self._get_frame_rects()
 
         self.current_frame_index = 0
@@ -104,6 +73,7 @@ class CharacterAnimation(AbstractCharacterSubsystem):
         self.side = side
 
         first_rect = self.frame_rects[0]
+        self.scale = scale
         self.sprite_width = first_rect.width * scale
         self.sprite_height = first_rect.height * scale
 
@@ -120,14 +90,22 @@ class CharacterAnimation(AbstractCharacterSubsystem):
         self.current_frame = self.frames[self.side][0]
         self.current_mask = self.masks[self.side][0]
 
+    @property
+    def pivot(self):
+        if self.global_pivot['use_global']:
+            return (self.global_pivot['x'] * self.scale, self.global_pivot['y'] * self.scale)
+        else:
+            raise NotImplementedError("per frame pivot isnt implemented, metadata error")
+
     def _load_metadata(self, metadata_path):
         with open(metadata_path, 'r', encoding='utf-8') as f:
             data = json.load(f)
 
         sorted_frame_keys = sorted(data['frames'].keys(), key=lambda name: int(''.join(filter(str.isdigit, name))))
         animation_frame_keys = data['animations']
+        global_pivot = data['global_pivot']
 
-        return [data['frames'][name]['frame'] for name in sorted_frame_keys], animation_frame_keys
+        return [data['frames'][name]['frame'] for name in sorted_frame_keys], animation_frame_keys, global_pivot
 
     def _get_frame_rects(self):
         return [pg.Rect(f['x'], f['y'], f['w'], f['h']) for f in self.sprite_metadata]
@@ -176,51 +154,6 @@ class CharacterAnimation(AbstractCharacterSubsystem):
             self.current_frame = self.frames[self.side][self.current_frame_index]
             self.current_mask = self.masks[self.side][self.current_frame_index]
 
-
-class CharacterCombatDeprecated(AbstractCharacterSubsystem):
-    def __init__(self, animation_manager, hurtboxes, x, y, combo_timeout=0.5):
-        self.animation_manager = animation_manager
-        self.hurtboxes = hurtboxes
-        self.x = x
-        self.y = y
-        self._combo_timeout = combo_timeout
-
-        self._last_attack_time = 0
-        self._attack1_combo_index = 0
-        self._attack2_combo_index = 0
-
-        self._combo_sequences = {
-            'attack1': ['punch', 'double_punch'],
-            'attack2': ['kick', 'double_kick']
-        }
-
-    def update(self, dt):
-        self._last_attack_time += dt
-
-    def attack1(self):
-        if self._last_attack_time > self._combo_timeout:
-            self._attack1_combo_index = 0
-
-        combo = self._combo_sequences['attack1']
-        anim = combo[self._attack1_combo_index]
-        self.animation_manager.start_animation(anim)
-
-        self._attack1_combo_index = (self._attack1_combo_index + 1) % len(combo)
-        self._last_attack_time = 0
-
-    def attack2(self):
-        if self._last_attack_time > self._combo_timeout:
-            self._attack2_combo_index = 0
-
-        combo = self._combo_sequences['attack2']
-        anim = combo[self._attack2_combo_index]
-        self.animation_manager.start_animation(anim)
-
-        self._attack2_combo_index = (self._attack2_combo_index + 1) % len(combo)
-        self._last_attack_time = 0
-
-    def shield(self):
-        self.animation_manager.start_animation('idle')
 
 class CharacterCombat(AbstractCharacterSubsystem):
     def __init__(self, hurtboxes, combo_timeout=0.5):
@@ -293,6 +226,7 @@ class CharacterCombat(AbstractCharacterSubsystem):
     def shield(self):
         self.current_hitbox = None
 
+
 class Character:
     def __init__(self, player, x, y, facing='right', animation_cls=CharacterAnimation, physics_cls=CharacterPhysics,
                  combat_cls=CharacterCombat):
@@ -304,6 +238,38 @@ class Character:
         self._physics = physics_cls(rect=self.sprite.get_rect(), x=x, y=y)
         self._combat = combat_cls(hurtboxes={'left': self._animation.masks['left'][0].get_bounding_rects()[0],
                                              'right': self._animation.masks['right'][0].get_bounding_rects()[0]})
+
+    @property
+    def blit_position(self):
+        """topleft pos of the sprite in world space for rendering."""
+        import numpy as np
+        pos = np.array(self.position)
+        pivot = np.array(self.pivot)
+        return tuple(pos - pivot)
+
+    @property
+    def pivot(self):
+        return self._animation.pivot
+
+    @property
+    def sprite(self):
+        return self._animation.current_frame
+
+    @property
+    def mask(self):
+        return self._animation.current_mask
+
+    @property
+    def position(self):
+        return (self._physics.x + self.pivot[0], self._physics.y + self.pivot[1])
+
+    @property
+    def hurtbox(self):
+        return self._combat.current_hurtbox
+
+    @property
+    def hitbox(self):
+        return self._combat.current_hitbox
 
     def update(self, dt):
         self._animation.update(dt)
@@ -353,23 +319,3 @@ class Character:
 
         elif action == self.player.SHIELD:
             self._combat.shield()
-
-    @property
-    def sprite(self):
-        return self._animation.current_frame
-
-    @property
-    def mask(self):
-        return self._animation.current_mask
-
-    @property
-    def position(self):
-        return (self._physics.x, self._physics.y)
-
-    @property
-    def hurtbox(self):
-        return self._combat.current_hurtbox
-
-    @property
-    def hitbox(self):
-        return self._combat.current_hitbox

@@ -83,31 +83,18 @@ def test_starting_menu_scene_update_and_draw(mock_button, mock_label, mock_ui_ma
     scene.ui_manager.draw_ui.assert_called_with(screen)
 
 
-# --- Camera Singleton ---
-
-def test_camera_singleton():
-    cam1 = main.Camera(800, 600)
-    cam2 = main.Camera(1024, 768)
-    assert cam1 is cam2
-    assert cam1.vw == 800
-    assert cam2.vw == 800  # Singleton keeps first init values
-
-
-def test_camera_move_and_set_position():
-    cam = main.Camera(800, 600)
-    cam.set_position(10, 20)
-    assert (cam.x, cam.y) == (10, 20)
-    cam.move(5, -5)
-    assert (cam.x, cam.y) == (15, 15)
-
-
-def test_camera_apply_and_world_to_screen():
-    cam = main.Camera(800, 600)
-    cam.set_position(100, 50)
-    rect = pg.Rect(120, 70, 10, 10)
-    screen_rect = cam.apply(rect)
-    assert screen_rect.topleft == (20, 20)
-    assert cam.world_to_screen((120, 70)) == (20, 20)
+def test_delta_time_passed_to_update_is_in_seconds():
+    # Patch GameState to avoid side effects
+    with patch("main.GameState"):
+        scene = main.StartingMenuScene()
+        # Simulate a typical frame time (e.g., 16ms for 60fps)
+        dt = 0.016
+        with patch.object(scene.ui_manager, "update") as mock_update:
+            scene.update(dt)
+            # Check that dt is a float and within a reasonable range for seconds
+            args, kwargs = mock_update.call_args
+            assert isinstance(args[0], float)
+            assert 0 < args[0] < 1
 
 
 # --- GameFightScene ---

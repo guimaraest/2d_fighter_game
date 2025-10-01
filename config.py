@@ -2,6 +2,7 @@ import pygame as pg
 import pygame_gui
 import numpy as np
 from enum import Enum, auto
+from helper import hex, hsl
 
 SCREEN_WIDTH = 800
 SCREEN_HEIGHT = 600
@@ -25,6 +26,7 @@ WALK_SPEED = 120
 
 class ACTION(Enum):
     EMPTY = auto()
+    TOGGLE_DEBUG = auto()
 
 class PLAYER1(Enum):
     JUMP = auto()
@@ -49,7 +51,13 @@ class PLAYER2(Enum):
 ACTION.PLAYER1 = PLAYER1
 ACTION.PLAYER2 = PLAYER2
 
-
+class DEBUG:
+    POS_COLOR = (0, 0, 255)
+    BLIT_POS_COLOR = hex('7B9E87')
+    HURTBOX_COLOR = hex('D2D0BA')
+    HITBOX_COLOR = (220, 20, 60)
+    RENDER_RECT_COLOR = hex('C9C9C9')
+    TEXT_COLOR = (20, 20, 20)
 
 
 

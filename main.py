@@ -4,6 +4,7 @@ import json
 from config import *
 from character import Character
 from state import GameState
+from render import RenderEngine, Camera
 
 
 class Scene:
@@ -54,53 +55,6 @@ class StartingMenuScene(Scene):
         screen.fill(pg.Color('#060607'))
         self.ui_manager.draw_ui(screen)
 
-
-class Camera:
-    """Singleton"""
-    _instance = None
-
-    def __new__(cls, *args, **kwargs):
-        """Singleton logic"""
-        if cls._instance is None:
-            cls._instance = super().__new__(cls)
-            cls._instance._initialized = False
-        return cls._instance
-
-    def __init__(self, vw=None, vh=None):
-        if not self._initialized:
-            self.vw = vw
-            self.vh = vh
-
-            # camera position in world coordinates (top-left corner of the viewport)
-            self.x = 0
-            self.y = 0
-            # Singleton logic
-            self._initialized = True
-
-    def move(self, dx, dy):
-        """move camera by dx, dy in world space."""
-        self.x += dx
-        self.y += dy
-
-    def set_position(self, x, y):
-        """set camera position in world space."""
-        self.x = x
-        self.y = y
-
-    def apply(self, target_rect):
-        """
-        :arg world rect
-        :returns screen rect
-        """
-        return target_rect.move(-self.x, -self.y)
-
-    def world_to_screen(self, pos):
-        """
-        :arg world coords
-        :returns screen coords
-        """
-        return (pos[0] - self.x, pos[1] - self.y)
-
 class GameFightScene(Scene):
     """container for gameplay logic"""
 
@@ -108,13 +62,21 @@ class GameFightScene(Scene):
         super().__init__()
 
         self.state = GameState()
-        self.screen = self.state.screen
+        self.camera = Camera()
+        self.render = RenderEngine(self.state.screen, self.camera)
+
+        self.scene_objects = []
+
+        self.ground_rect = pg.Rect(0, SCREEN_HEIGHT - 100, SCREEN_WIDTH, 100)
+        self.scene_objects.append({"type": "solid", "object": self.ground_rect, "z": 0})
+
         self.characters = []
 
-        self.ground_rect = pg.Rect(0, self.screen.height - 100, self.screen.width, 100)
-
         self.characters.append(Character(player=PLAYER1, x=100, y=200, facing='right'))
-        self.characters.append(Character(player=PLAYER2, x=self.screen.width-300, y=200, facing='left'))
+        self.characters.append(Character(player=PLAYER2, x=SCREEN_WIDTH-300, y=200, facing='left'))
+
+        for character in self.characters:
+            self.scene_objects.append({"type": "player", "object": character, "z_index": 0})
 
         for character, player in zip(self.characters, [ACTION.PLAYER1, ACTION.PLAYER2]):
             self.state.event_manager.subscribe(player.JUMP, character.handle_action)
@@ -129,9 +91,6 @@ class GameFightScene(Scene):
         self.state.event_manager.handle_event(event)
 
     def update(self, dt):
-        if dt > 3:
-            print(f"⚠️ Warning: delta_time = {dt:.2f}s — are you passing milliseconds?")
-
         for character in self.characters:
             character.update(dt)
             character.collide_ground(self.ground_rect)
@@ -140,11 +99,7 @@ class GameFightScene(Scene):
                 character.handle_held_actions(actions)
 
     def draw(self, screen):
-        screen.fill(SKY_COLOR)
-        pg.draw.rect(screen, GROUND_COLOR, self.ground_rect)
-
-        for character in self.characters:
-            screen.blit(source=character.sprite, dest=character.position)
+        self.render.draw_scene(self.scene_objects)
 
 if __name__ == '__main__':
     pg.init()
